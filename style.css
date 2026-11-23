@@ -223,3 +223,88 @@ footer>a:last-child{font-size:8px;letter-spacing:.12em;font-weight:800;color:var
 @media(prefers-reduced-motion:reduce){
   .door-leaf,.committee-emblem,.door-graphic::after{transition:none!important}
 }
+
+/* SANGRAM cash-award atmosphere: floating notes and spinning coins */
+.awards-section{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+}
+.money-effects{
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:0;
+}
+.awards-section > *:not(.money-effects){
+  position:relative;
+  z-index:1;
+}
+.money-note{
+  position:absolute;
+  top:-90px;
+  left:var(--x);
+  width:46px;
+  height:25px;
+  border:1px solid rgba(105,72,43,.48);
+  border-radius:2px;
+  background:linear-gradient(135deg,#e8d7ad,#c7a875 55%,#eadbb9);
+  box-shadow:0 3px 8px rgba(45,31,20,.12);
+  opacity:0;
+  transform:rotate(var(--tilt));
+  animation:note-drift var(--duration) linear var(--delay) infinite;
+}
+.money-note::before{
+  content:"";
+  position:absolute;
+  inset:4px 7px;
+  border:1px solid rgba(103,65,35,.45);
+  border-radius:50%;
+}
+.money-note::after{
+  content:"₹";
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:#77552e;
+  font:700 12px Georgia,serif;
+}
+.money-coin{
+  position:absolute;
+  top:-55px;
+  left:var(--x);
+  width:25px;
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  border:2px solid #9c7135;
+  border-radius:50%;
+  color:#76501e;
+  background:radial-gradient(circle at 35% 30%,#fff0b9,#d7ad58 58%,#a87931);
+  box-shadow:0 2px 7px rgba(45,31,20,.18),inset 0 0 0 2px rgba(255,244,201,.55);
+  font:700 12px Georgia,serif;
+  opacity:0;
+  animation:coin-drift var(--duration) linear var(--delay) infinite;
+}
+@keyframes note-drift{
+  0%{transform:translate3d(0,-25px,0) rotate(var(--tilt));opacity:0}
+  10%{opacity:.72}
+  85%{opacity:.58}
+  100%{transform:translate3d(var(--drift),560px,0) rotate(calc(var(--tilt) + 300deg));opacity:0}
+}
+@keyframes coin-drift{
+  0%{transform:translate3d(0,-20px,0) rotateY(0deg) rotateZ(0deg);opacity:0}
+  12%{opacity:.78}
+  85%{opacity:.65}
+  100%{transform:translate3d(var(--drift),560px,0) rotateY(900deg) rotateZ(250deg);opacity:0}
+}
+@media(max-width:700px){
+  .money-note{width:36px;height:20px}
+  .money-coin{width:21px}
+}
+@media(prefers-reduced-motion:reduce){
+  .money-note,.money-coin{display:none!important;animation:none!important}
+}
+

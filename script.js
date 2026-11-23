@@ -31,4 +31,27 @@ document.addEventListener("DOMContentLoaded", () => {
     }, { threshold: 0.18 });
     roomCards.forEach((card) => observer.observe(card));
   }
+
+  // Decorative cash-award animation. Kept inside the awards section only.
+  const moneyLayer = document.querySelector(".money-effects");
+  if (moneyLayer && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const isMobile = window.matchMedia("(max-width: 700px)").matches;
+    const noteCount = isMobile ? 5 : 9;
+    const coinCount = isMobile ? 5 : 9;
+
+    for (let i = 0; i < noteCount + coinCount; i++) {
+      const isNote = i < noteCount;
+      const particle = document.createElement("span");
+      particle.className = isNote ? "money-note" : "money-coin";
+      if (!isNote) particle.textContent = "₹";
+
+      particle.style.setProperty("--x", `${5 + Math.random() * 90}%`);
+      particle.style.setProperty("--drift", `${-65 + Math.random() * 130}px`);
+      particle.style.setProperty("--tilt", `${-35 + Math.random() * 70}deg`);
+      particle.style.setProperty("--duration", `${9 + Math.random() * 8}s`);
+      particle.style.setProperty("--delay", `${-Math.random() * 16}s`);
+      moneyLayer.appendChild(particle);
+    }
+  }
+
 });
