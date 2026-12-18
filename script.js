@@ -1,3 +1,4 @@
+
 // =========================================
 // SANGRAM — WEBSITE INTERACTIONS
 // =========================================
@@ -211,8 +212,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // =======================================
   // 4. SANGRAM COUNTDOWN TIMER
-  // Event starts: 24 December 2026, 00:00 IST
-  // Event ends:   26 December 2026, 00:00 IST
+  // Event starts: 09 January 2027, 00:00 IST
+  // Event ends:   11 January 2027, 00:00 IST
   // =======================================
 
   const daysElement = document.getElementById("days");
@@ -234,11 +235,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Indian Standard Time (+05:30)
     const eventStart = new Date(
-      "2026-12-24T00:00:00+05:30"
+      "2027-01-09T00:00:00+05:30"
     ).getTime();
 
     const eventEnd = new Date(
-      "2026-12-26T00:00:00+05:30"
+      "2027-01-11T00:00:00+05:30"
     ).getTime();
 
 
@@ -273,7 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
         secondsElement.textContent = String(seconds).padStart(2, "0");
 
         statusElement.textContent =
-          "UNTIL THE BATTLE BEGINS · 24 DECEMBER 2026";
+          "UNTIL THE BATTLE BEGINS · 09 JANUARY 2027";
 
       }
 
@@ -286,7 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
         secondsElement.textContent = "00";
 
         statusElement.textContent =
-          "THE BATTLE IS LIVE · SANGRAM 2026";
+          "THE BATTLE IS LIVE · SANGRAM 2027";
 
       }
 
