@@ -320,3 +320,8 @@ html.sm2-paused .sm2-embers i,html[data-sangram-motion="lite"] .sm2-embers i,htm
 html.sm3-paused .sm3-grain,html.sm3-paused .sm3-atmosphere i{animation-play-state:paused}
 html:not([data-sangram-motion="full"]) :is(.sm3-grain,.sm3-atmosphere,.sm3-depth){display:none}
 @media(max-width:860px),(prefers-reduced-motion:reduce){.sm3-grain,.sm3-atmosphere,.sm3-depth,.sm3-curtain{display:none}.sm3-emphasis{transition:none}.sm3-photo{animation:none}.sm3-nav{transition:none;translate:none!important}}
+
+/* Phase 4: preserve movement without dimming readable text. */
+@keyframes sangram-motion-word-in { from { transform: translateY(108%); opacity: 1; } to { transform: translateY(0); opacity: 1; } }
+@keyframes sangram-motion-heading-in { from { clip-path: inset(0 0 100% 0); transform: translateY(10px); opacity: 1; } to { clip-path: inset(0); transform: translateY(0); opacity: 1; } }
+@keyframes sangram-motion-content-in { from { opacity: 1; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

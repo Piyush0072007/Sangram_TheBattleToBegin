@@ -1802,3 +1802,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Phase 4: accessible text colors; decorative orange remains unchanged. */
+:root { --muted: #62584d; }
+.event-line b, .why-list li span { color: var(--accent-text); }

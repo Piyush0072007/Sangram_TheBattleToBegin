@@ -40,7 +40,7 @@
 
     <section class="top-area" id="top">
       <div class="identity">
-        <img src="sangram-logo.png" alt="SANGRAM — The Battle to Become" class="logo">
+        <img src="sangram-logo.png" alt="SANGRAM — The Battle to Become" class="logo" fetchpriority="high" loading="eager">
         <p class="overline">THE INAUGURAL COLUMBIA YOUTH CONCLAVE · CPU RAIPUR</p>
       </div>
 
@@ -151,7 +151,7 @@
         <article class="room-card reveal">
           <div class="room-number">ROOM 01 <span>POLITICS</span></div>
           <div class="door-graphic" aria-label="Hover or tap to reveal committee emblem">
-            <img class="committee-emblem" src="lok-sabha-emblem.jpg" alt="Lok Sabha emblem">
+            <img loading="lazy" decoding="async" class="committee-emblem" src="lok-sabha-emblem.jpg" alt="Lok Sabha emblem">
             <span class="door-leaf door-left"></span>
             <span class="door-leaf door-right"></span>
           </div>
@@ -162,7 +162,7 @@
         <article class="room-card reveal">
           <div class="room-number">ROOM 02 <span>LEGISLATURE</span></div>
           <div class="door-graphic" aria-label="Hover or tap to reveal committee emblem">
-            <img class="committee-emblem" src="chhattisgarh-vidhan-sabha.webp" alt="Chhattisgarh Vidhan Sabha emblem">
+            <img loading="lazy" decoding="async" class="committee-emblem" src="chhattisgarh-vidhan-sabha.webp" alt="Chhattisgarh Vidhan Sabha emblem">
             <span class="door-leaf door-left"></span>
             <span class="door-leaf door-right"></span>
           </div>
@@ -173,7 +173,7 @@
         <article class="room-card reveal">
           <div class="room-number">ROOM 03 <span>THE PRESS</span></div>
           <div class="door-graphic" aria-label="Hover or tap to reveal committee emblem">
-            <img class="committee-emblem" src="national-press-emblem.webp" alt="National Press emblem">
+            <img loading="lazy" decoding="async" class="committee-emblem" src="national-press-emblem.webp" alt="National Press emblem">
             <span class="door-leaf door-left"></span>
             <span class="door-leaf door-right"></span>
           </div>
@@ -346,7 +346,7 @@
 
   </main>
 
-  <script src="script.js"></script>
+  <script src="script.js" defer></script>
   <!-- SANGRAM-MOTION: original script runs first, then isolated enhancements -->
   <script src="motion.js" defer></script>
 </body>
