@@ -272,3 +272,26 @@ html.loaded .hero-title.sangram-motion-word-sequence {
   animation: none !important;
   opacity: 0 !important;
 }
+
+/* SANGRAM-MOTION — Phase 2. Original door transforms and currency keyframes untouched. */
+@media (hover:hover) and (pointer:fine) and (min-width:861px) and (prefers-reduced-motion:no-preference) {
+ html[data-sangram-motion="full"] .sm2-card { transform: perspective(1000px) rotateX(var(--sm2-rx,0deg)) rotateY(var(--sm2-ry,0deg)); }
+ html[data-sangram-motion="full"] .sm2-card:hover { box-shadow:0 14px 32px rgba(33,31,29,.13); background-image:radial-gradient(ellipse at var(--sm2-light-x,50%) var(--sm2-light-y,50%),rgba(201,162,75,.13),transparent 65%); }
+ html[data-sangram-motion="full"] .sm2-magnet { translate:var(--sm2-x,0px) var(--sm2-y,0px); }
+ html[data-sangram-motion="full"] .sm2-magnet:hover { box-shadow:0 0 0 1px var(--sm2-orange),0 0 22px rgba(233,75,27,.35); }
+}
+.sm2-clock { perspective:350px; }
+.sm2-clock > span { position:relative; display:block; padding:.14em .13em; background:#211f1d; color:#f5f1e9; border-radius:3px; box-shadow:inset 0 -1px 0 #e94b1b; transform-origin:center; }
+.sm2-clock > span::after { content:''; position:absolute; inset:50% 0 auto; height:1px; background:rgba(201,162,75,.28); pointer-events:none; }
+.sm2-finale { isolation:isolate; }
+.sm2-embers { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:-1; }
+.sm2-embers i { position:absolute; left:var(--x); top:var(--y); width:3px; height:3px; border-radius:50%; background:var(--sm2-gold,#C9A24B); box-shadow:0 0 6px #C9A24B; opacity:0; animation:sm2-ember var(--duration) linear var(--delay) infinite; animation-play-state:paused; }
+.sm2-visible .sm2-embers i { animation-play-state:running; }
+@keyframes sm2-ember { 0%,100%{opacity:0;transform:translate3d(0,18px,0)} 25%{opacity:.35} 75%{opacity:.2} 100%{transform:translate3d(12px,-65px,0)} }
+.sm2-ink { position:relative; isolation:isolate; }
+.sm2-ink::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(ellipse at 18% 40%,rgba(119,83,49,.055),transparent 44%),radial-gradient(ellipse at 80% 70%,rgba(233,75,27,.035),transparent 48%); transform:translate(var(--sm2-ink-x,0px),var(--sm2-ink-y,0px)); transition:transform .7s ease-out; }
+.money-coin { filter:drop-shadow(0 1px 2px rgba(201,162,75,.25)); }
+.money-note { box-shadow:0 3px 8px rgba(45,31,20,.12),inset 0 0 4px rgba(255,240,190,.3); }
+.room-card:is(:hover,:focus-within,.door-open) .door-graphic { box-shadow:inset 0 0 24px rgba(201,162,75,.25),0 0 12px rgba(201,162,75,.14); }
+html.sm2-paused .sm2-embers i,html[data-sangram-motion="lite"] .sm2-embers i,html[data-sangram-motion="off"] .sm2-embers i { animation-play-state:paused; opacity:0; }
+@media (max-width:860px),(prefers-reduced-motion:reduce) { .sm2-embers,.sm2-ink::before {display:none;} }
