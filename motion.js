@@ -1,0 +1,531 @@
+/* SANGRAM-MOTION — Phase 1 — Battle atmosphere refinement
+ * Standalone enhancement. No edits to the existing site script.
+ * Change only the values below to tune the effects.
+ */
+(() => {
+  "use strict";
+  const CONFIG = {
+    features: { logo: true, cursor: true, doors: true, typography: true, scroll: true, atmosphere: true },
+    colors: { gold: "#C9A24B", orange: "#e94b1b" },
+    durations: { logo: 2800, logoLite: 1450, settle: 420, word: 740, stagger: 120,
+      heading: 750, divider: 850, content: 580, door: 920, dustMin: 3600, dustMax: 7400, haze: 14500, liteScale: .66 },
+    particles: { logo: 540, logoLite: 20, cursor: 9, door: 16, doorLite: 4, atmosphere: 14, atmosphereLite: 4,
+      mobileTotalCap: 40, sampleWidth: 220, pixelRatioCap: 1.5 },
+    cursor: { normalRadius: 14, activeRadius: 21, downRadius: 10, follow: .14 },
+    device: { liteWidth: 860, maxLowCores: 4, maxLowMemory: 4 },
+    fps: { badFrameMs: 33, consecutive: 28 },
+    ease: "cubic-bezier(.16, 1, .3, 1)",
+    sessionKey: "sangram-motion-logo-intro-v1"
+  };
+
+  function boot() {
+    const root = document.documentElement;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const nav = window.navigator;
+    const strength = () => {
+      if (reduced.matches) return "off";
+      if (innerWidth <= CONFIG.device.liteWidth || !fine.matches || nav.maxTouchPoints > 0 ||
+          (nav.hardwareConcurrency && nav.hardwareConcurrency <= CONFIG.device.maxLowCores) ||
+          (nav.deviceMemory && nav.deviceMemory <= CONFIG.device.maxLowMemory) ||
+          nav.connection?.saveData) return "lite";
+      return "full";
+    };
+    let mode = strength();
+    root.dataset.sangramMotion = mode;
+    root.dataset.sangramMotionDoors = CONFIG.features.doors ? "on" : "off";
+    if (mode === "off") return;
+
+    const { features, colors, durations, particles: limits } = CONFIG;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const setCSS = () => {
+      const multiplier = mode === "lite" ? durations.liteScale : 1;
+      root.style.setProperty("--sm-gold", colors.gold);
+      root.style.setProperty("--sm-orange", colors.orange);
+      root.style.setProperty("--sm-ease", CONFIG.ease);
+      for (const key of ["settle", "word", "heading", "divider", "content", "door"]) {
+        root.style.setProperty("--sm-" + (key === "settle" ? key : key + "-time"),
+          Math.round(durations[key] * multiplier) + "ms");
+      }
+    };
+    setCSS();
+
+    // CSS scroll enhancements never hide content before the intersection.
+    // If IntersectionObserver is absent, leave the original site static.
+    let scrollObserver = null;
+    if ("IntersectionObserver" in window && (features.scroll || features.typography)) {
+      const jobs = new Map();
+      scrollObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          const job = jobs.get(entry.target);
+          if (!job) return;
+          if (entry.isIntersecting) {
+            entry.target.classList.remove("sangram-motion-offscreen");
+            if (!job.started) {
+              job.started = true;
+              entry.target.classList.add(job.className);
+            }
+          } else if (job.started) {
+            entry.target.classList.add("sangram-motion-offscreen");
+          }
+        });
+      }, { threshold: .08 });
+      const observeOnce = (el, className) => {
+        jobs.set(el, { className, started: false });
+        // Retain visibility tracking only until the final new animation ends.
+        // The original reveal observer remains independent and untouched.
+        const onEnd = event => {
+          if (!event.animationName.startsWith("sangram-motion-")) return;
+          if (className === "sangram-motion-word-sequence") {
+            const words = el.querySelectorAll(".sangram-motion-word-inner");
+            if (event.target !== words[words.length - 1]) return;
+          } else if (event.target !== el) return;
+          jobs.delete(el);
+          scrollObserver.unobserve(el);
+          el.classList.remove("sangram-motion-offscreen");
+          el.removeEventListener("animationend", onEnd);
+        };
+        el.addEventListener("animationend", onEnd);
+        scrollObserver.observe(el);
+      };
+      if (features.typography) {
+        const heading = document.querySelector(".hero-title");
+        if (heading) {
+          // Preserve original text and emphasis, including line breaks.
+          const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+          const nodes = [];
+          while (walker.nextNode()) nodes.push(walker.currentNode);
+          let index = 0;
+          for (const node of nodes) {
+            const fragment = document.createDocumentFragment();
+            for (const part of node.textContent.split(/(\s+)/)) {
+              if (!part) continue;
+              if (/^\s+$/.test(part)) {
+                fragment.appendChild(document.createTextNode(part));
+              } else {
+                const mask = document.createElement("span");
+                const word = document.createElement("span");
+                mask.className = "sangram-motion-word";
+                word.className = "sangram-motion-word-inner";
+                word.textContent = part;
+                word.style.setProperty("--sm-word-delay",
+                  Math.round(index++ * durations.stagger * (mode === "lite" ? durations.liteScale : 1)) + "ms");
+                mask.appendChild(word);
+                fragment.appendChild(mask);
+              }
+            }
+            node.parentNode.replaceChild(fragment, node);
+          }
+          if (index) observeOnce(heading, "sangram-motion-word-sequence");
+        }
+      }
+      if (features.scroll) {
+        document.querySelectorAll(".section-heading h2, .awards-heading h2, .why-layout h2, .registration-inner h2, .faq-intro h2")
+          .forEach(el => observeOnce(el, "sangram-motion-heading-enter"));
+        document.querySelectorAll(".section-rail").forEach(el => {
+          el.classList.add("sangram-motion-divider-ready");
+          observeOnce(el, "sangram-motion-divider-enter");
+        });
+        document.querySelectorAll(".description-copy p, .event-facts, .faq-intro > p, .faq-list details")
+          .forEach(el => observeOnce(el, "sangram-motion-content-enter"));
+      }
+    }
+
+    // Real DOM layers are painted below the existing rotating door leaves.
+    // No canvas gap approximation or hover state JS is needed anymore.
+    const observedLayers = [];
+    const decorative = (name) => {
+      const el = document.createElement("span");
+      el.className = name;
+      el.setAttribute("aria-hidden", "true");
+      return el;
+    };
+    const addMotes = (layer, fullCount, liteCount, atmosphere = false) => {
+      for (let i = 0; i < fullCount; i++) {
+        const mote = decorative("sangram-motion-mote");
+        if (i >= liteCount) mote.classList.add("sangram-motion-extra-mote");
+        const edge = i % 2 === 0;
+        mote.style.setProperty("--sm-x", (atmosphere ? (edge ? rand(3, 17) : rand(83, 97)) : rand(8, 92)) + "%");
+        mote.style.setProperty("--sm-y", rand(12, 95) + "%");
+        mote.style.setProperty("--sm-size", rand(atmosphere ? 1.7 : 2.2, atmosphere ? 3.6 : 4.3) + "px");
+        mote.style.setProperty("--sm-drift", rand(-22, 22) + "px");
+        mote.style.setProperty("--sm-rise", rand(24, 68) + "px");
+        mote.style.setProperty("--sm-mote-time", rand(durations.dustMin, durations.dustMax) + "ms");
+        mote.style.setProperty("--sm-mote-delay", -rand(0, durations.dustMin) + "ms");
+        if (i % 3 === 0) mote.classList.add("sangram-motion-orange-mote");
+        layer.appendChild(mote);
+      }
+    };
+    if (features.doors) {
+      root.classList.add("sangram-motion-doors");
+      document.querySelectorAll(".room-card .door-graphic").forEach(graphic => {
+        const layer = decorative("sangram-motion-door-dust sangram-motion-observed");
+        addMotes(layer, limits.door, limits.doorLite);
+        graphic.appendChild(layer);
+        observedLayers.push(layer);
+      });
+    }
+    if (features.atmosphere) {
+      document.querySelectorAll(".identity, .description-main").forEach(host => {
+        host.classList.add("sangram-motion-atmosphere-host");
+        const layer = decorative("sangram-motion-atmosphere sangram-motion-observed");
+        layer.style.setProperty("--sm-haze-time", durations.haze + "ms");
+        addMotes(layer, limits.atmosphere, limits.atmosphereLite, true);
+        host.appendChild(layer);
+        observedLayers.push(layer);
+      });
+    }
+    // CSS particles stay reliable even when canvas is unsupported or disabled.
+    // Observe the owning container, rather than an absolute decorative layer.
+    if ("IntersectionObserver" in window) {
+      const atmosphereObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          const layer = observedLayers.find(item => item.parentElement === entry.target);
+          if (layer) layer.classList.toggle("sangram-motion-visible", entry.isIntersecting);
+        }
+      }, { threshold: .04 });
+      observedLayers.forEach(layer => atmosphereObserver.observe(layer.parentElement));
+    }
+    document.addEventListener("visibilitychange", () => {
+      root.classList.toggle("sangram-motion-suspended", document.hidden);
+    });
+
+    // One shared canvas for the original logo assembly and desktop cursor.
+    // Dust now uses CSS behind the leaves to avoid canvas occlusion errors.
+    let canvas, ctx;
+    try {
+      canvas = document.createElement("canvas");
+      ctx = canvas.getContext("2d", { alpha: true });
+      if (!ctx) return;
+      canvas.className = "sangram-motion-canvas";
+      canvas.setAttribute("aria-hidden", "true");
+      document.body.appendChild(canvas);
+    } catch {
+      return; // CSS typography/doors and the original logo still work.
+    }
+
+    let viewW = 0, viewH = 0, dpr = 1, frame = 0, last = 0, disabled = false;
+    let quality = 1, forceLite = false, slowFrames = 0;
+    const cursor = { active: false, x: 0, y: 0, tx: 0, ty: 0, radius: CONFIG.cursor.normalRadius,
+      over: false, down: false, motion: 0, elapsed: 0 };
+    const motes = Array.from({ length: limits.cursor }, () => ({
+      angle: rand(0, Math.PI * 2), distance: rand(23, 47), phase: rand(0, Math.PI * 2)
+    }));
+    let intro = null;
+    let introCancelled = false;
+    let logoVisible = false;
+    let logoObserver = null;
+    const logo = document.querySelector(".identity .logo");
+
+    function resizeCanvas() {
+      viewW = Math.max(1, window.innerWidth);
+      viewH = Math.max(1, window.innerHeight);
+      // Lite mode takes an even smaller resolution; cap both modes.
+      dpr = Math.min(window.devicePixelRatio || 1, mode === "lite" ? 1.25 : limits.pixelRatioCap);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+
+    const hasWork = () => Boolean(intro ||
+      (features.cursor && mode === "full" && cursor.active));
+    function schedule() {
+      if (!disabled && !document.hidden && !frame && hasWork()) frame = requestAnimationFrame(render);
+    }
+    function clear() {
+      ctx.clearRect(0, 0, viewW, viewH);
+    }
+
+    // Use sample color/darkness to exclude the ivory or transparent background,
+    // then shuffle to distribute target points across the true logo silhouette.
+    function sampleLogo(img) {
+      const w = Math.min(limits.sampleWidth, img.naturalWidth);
+      const h = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
+      const sampling = document.createElement("canvas");
+      sampling.width = w;
+      sampling.height = h;
+      const sample = sampling.getContext("2d", { willReadFrequently: true });
+      if (!sample) return [];
+      sample.drawImage(img, 0, 0, w, h);
+      const pixels = sample.getImageData(0, 0, w, h).data;
+      const candidates = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2], a = pixels[i + 3];
+        const luminance = r * .2126 + g * .7152 + b * .0722;
+        if (a > 90 && (luminance < 170 || (r - b > 55 && g < 175))) {
+          candidates.push({ x: (x + .5) / w, y: (y + .5) / h });
+        }
+      }
+      const count = mode === "lite" ? limits.logoLite : limits.logo;
+      // Partial Fisher-Yates: uniform picks, no duplicate target pixels.
+      const n = Math.min(count, candidates.length);
+      for (let i = 0; i < n; i++) {
+        const j = i + Math.floor(Math.random() * (candidates.length - i));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+      return candidates.slice(0, n).map(p => ({
+        ...p, startX: clamp(p.x + rand(-.8, .8), -.14, 1.14), startY: clamp(p.y + rand(-1.15, 1.15), -.3, 1.3),
+        delay: rand(0, .23), size: rand(.7, 1.7), gold: Math.random() < .36
+      }));
+    }
+
+    function logoRect() {
+      const r = logo.getBoundingClientRect();
+      const factor = Math.min(r.width / logo.naturalWidth, r.height / logo.naturalHeight);
+      const w = logo.naturalWidth * factor, h = logo.naturalHeight * factor;
+      return { x: r.left + (r.width - w) / 2, y: r.top + (r.height - h) / 2, w, h };
+    }
+
+    function sessionSeen() {
+      try { return sessionStorage.getItem(CONFIG.sessionKey) === "1"; } catch { return false; }
+    }
+    function markSession() {
+      try { sessionStorage.setItem(CONFIG.sessionKey, "1"); } catch { /* private storage can be blocked */ }
+    }
+    function startLogo() {
+      if (!features.logo || !logo || intro || introCancelled || sessionSeen() ||
+          !logoVisible || !logo.complete || !logo.naturalWidth || disabled || reduced.matches) return;
+      try {
+        const targets = sampleLogo(logo);
+        if (targets.length < 12) { introCancelled = true; return; }
+        const rect = logoRect();
+        if (rect.w < 10 || rect.h < 10) return;
+        intro = { points: targets, elapsed: 0, duration: mode === "lite" ? durations.logoLite : durations.logo, settling: false };
+        markSession();
+        logo.classList.add("sangram-motion-logo-active");
+        schedule();
+      } catch {
+        // Tainted/missing/unsupported image: original CSS fade-in is retained.
+        introCancelled = true;
+      }
+    }
+
+    function settleLogo() {
+      if (!intro || intro.settling || !logo) return;
+      intro.settling = true;
+      logo.classList.remove("sangram-motion-logo-active");
+      logo.classList.add("sangram-motion-logo-finished", "sangram-motion-logo-settling");
+    }
+
+    function finishLogo(skip = false) {
+      if (!intro) {
+        if (skip) { introCancelled = true; if (features.logo && logo) markSession(); }
+        return;
+      }
+      if (skip) {
+        logo.classList.remove("sangram-motion-logo-active", "sangram-motion-logo-settling");
+        logo.classList.add("sangram-motion-logo-finished");
+      } else {
+        settleLogo();
+      }
+      introCancelled = true;
+      intro = null;
+    }
+
+    if (features.logo && logo && !sessionSeen()) {
+      // Real image load and visibility both required. No preloader or gate.
+      if ("IntersectionObserver" in window) {
+        logoObserver = new IntersectionObserver(([entry]) => {
+          logoVisible = entry.isIntersecting;
+          if (!logoVisible && intro) finishLogo(true); // user has moved on
+          else if (logoVisible) startLogo();
+          schedule();
+        }, { threshold: .1 });
+        logoObserver.observe(logo);
+      } else {
+        const r = logo.getBoundingClientRect();
+        logoVisible = r.bottom > 0 && r.top < innerHeight;
+      }
+      logo.addEventListener("load", startLogo, { once: true });
+      logo.addEventListener("error", () => { introCancelled = true; }, { once: true });
+      startLogo();
+      // No preventDefault: any click/tap/key skips, but the original action still runs.
+      document.addEventListener("pointerdown", () => finishLogo(true), { passive: true, once: true });
+      document.addEventListener("keydown", () => finishLogo(true), { once: true });
+    }
+
+    if (features.cursor) {
+      window.addEventListener("pointermove", e => {
+        if (mode !== "full" || e.pointerType === "touch" || reduced.matches || disabled) return;
+        if (!cursor.active) { cursor.x = e.clientX; cursor.y = e.clientY; }
+        cursor.active = true;
+        cursor.tx = e.clientX;
+        cursor.ty = e.clientY;
+        cursor.over = Boolean(e.target.closest?.("a, button, summary, .room-card, input, select, textarea, [role=button]"));
+        cursor.down = (e.buttons & 1) !== 0;
+        schedule();
+      }, { passive: true });
+      window.addEventListener("pointerdown", () => { cursor.down = true; schedule(); }, { passive: true });
+      window.addEventListener("pointerup", () => { cursor.down = false; schedule(); }, { passive: true });
+      window.addEventListener("pointercancel", () => { cursor.active = false; }, { passive: true });
+      document.addEventListener("pointerout", e => { if (!e.relatedTarget) cursor.active = false; }, { passive: true });
+      window.addEventListener("blur", () => { cursor.active = false; });
+    }
+
+    function drawLogo(dt) {
+      if (!intro || !logoVisible) return;
+      const r = logoRect();
+      if (r.y + r.h < 0 || r.y > viewH || r.w < 1) { finishLogo(true); return; }
+      intro.elapsed += dt;
+      const progress = clamp(intro.elapsed / intro.duration, 0, 1);
+      const fade = progress > .82 ? clamp((1 - progress) / .18, 0, 1) : 1;
+      if (progress >= .82) settleLogo();
+      ctx.save();
+      // Contain the effect around its image box; never obscure surrounding text.
+      ctx.beginPath();
+      ctx.rect(r.x - 12, r.y - 12, r.w + 24, r.h + 24);
+      ctx.clip();
+      const cap = Math.floor((mode === "lite" ? limits.logoLite : limits.logo) * quality);
+      const count = Math.min(cap, intro.points.length);
+      // Two color batches, short trails on a sparse subset, no blur/filter.
+      for (const gold of [false, true]) {
+        const color = gold ? colors.gold : colors.orange;
+        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = .7;
+        for (let i = 0; i < count; i++) {
+          const p = intro.points[i];
+          if (p.gold !== gold) continue;
+          const local = clamp((progress - p.delay) / (1 - p.delay) * 1.18, 0, 1);
+          const t = easeOut(local);
+          const x = r.x + lerp(p.startX, p.x, t) * r.w;
+          const y = r.y + lerp(p.startY, p.y, t) * r.h;
+          if (mode === "full" && i % 7 === 0 && local > .03 && local < .91) {
+            const tail = easeOut(Math.max(0, local - .045));
+            ctx.globalAlpha = .18 * fade;
+            ctx.beginPath();
+            ctx.moveTo(r.x + lerp(p.startX, p.x, tail) * r.w, r.y + lerp(p.startY, p.y, tail) * r.h);
+            ctx.lineTo(x, y); ctx.stroke();
+          }
+          ctx.globalAlpha = fade * (.44 + .45 * t);
+          ctx.fillRect(x, y, p.size, p.size);
+        }
+      }
+      ctx.restore();
+      if (progress >= 1) finishLogo();
+    }
+
+    function drawCursor(dt) {
+      if (!cursor.active || mode !== "full" || !features.cursor) return;
+      const c = cursor, f = 1 - Math.pow(1 - CONFIG.cursor.follow, dt / 16.67);
+      const distance = Math.hypot(c.tx - c.x, c.ty - c.y);
+      c.x = lerp(c.x, c.tx, f);
+      c.y = lerp(c.y, c.ty, f);
+      const target = c.down ? CONFIG.cursor.downRadius : c.over ? CONFIG.cursor.activeRadius : CONFIG.cursor.normalRadius;
+      c.radius = lerp(c.radius, target, f);
+      c.motion = lerp(c.motion, Math.min(distance * .34, 15), f);
+      c.elapsed += dt;
+      ctx.save();
+      ctx.strokeStyle = colors.gold; ctx.lineWidth = 1.1; ctx.globalAlpha = c.over ? .69 : .45;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = colors.orange; ctx.globalAlpha = .55;
+      ctx.beginPath(); ctx.arc(c.x, c.y, 1.45, 0, Math.PI * 2); ctx.fill();
+      // Localized motes only: motion pushes the nearby dust slightly outward.
+      ctx.fillStyle = colors.gold;
+      const n = Math.max(2, Math.floor(limits.cursor * quality));
+      for (let i = 0; i < n; i++) {
+        const p = motes[i], drift = Math.sin(c.elapsed * .0012 + p.phase) * 4;
+        const radius = Math.max(c.radius + 7, p.distance + drift + c.motion);
+        ctx.globalAlpha = .19 + .12 * (Math.sin(c.elapsed * .001 + p.phase) + 1) / 2;
+        ctx.beginPath();
+        ctx.arc(c.x + Math.cos(p.angle) * radius, c.y + Math.sin(p.angle) * radius, .8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function render(now) {
+      frame = 0;
+      if (disabled || document.hidden) { last = 0; return; }
+      const raw = last ? now - last : 16.67;
+      const dt = clamp(raw, 1, 65);
+      last = now;
+      // Sustained missed frames reduce draw count; further degradation selects
+      // lite (cursor off; max ~40 total NEW particles). Original effects untouched.
+      slowFrames = raw > CONFIG.fps.badFrameMs ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+      if (slowFrames >= CONFIG.fps.consecutive) {
+        slowFrames = 0;
+        if (quality === 1) quality = .5;
+        else if (mode === "full") {
+          mode = "lite"; forceLite = true; cursor.active = false;
+          root.dataset.sangramMotion = mode; setCSS(); resizeCanvas();
+        } else quality = .5;
+      }
+      try {
+        clear();
+        drawLogo(dt);
+        drawCursor(dt);
+      } catch {
+        disableCanvas();
+        return;
+      }
+      if (hasWork()) schedule();
+      else { clear(); last = 0; }
+    }
+
+    function disableCanvas() {
+      disabled = true;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0; last = 0;
+      finishLogo(true);
+      cursor.active = false;
+      canvas.remove();
+      logoObserver?.disconnect();
+    }
+
+    let resizeFrame = 0;
+    window.addEventListener("resize", () => {
+      if (disabled || resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        if (disabled) return;
+        mode = forceLite ? "lite" : strength();
+        root.dataset.sangramMotion = mode;
+        if (mode !== "full") cursor.active = false;
+        setCSS(); resizeCanvas(); schedule();
+      });
+    }, { passive: true });
+
+    document.addEventListener("visibilitychange", () => {
+      root.classList.toggle("sangram-motion-suspended", document.hidden);
+      if (document.hidden) {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0; last = 0; slowFrames = 0;
+        if (!disabled) clear();
+      } else schedule();
+    });
+
+    const onMotionPreference = () => {
+      if (!reduced.matches) return;
+      root.dataset.sangramMotion = "off";
+      scrollObserver?.disconnect();
+      // Existing reduced-motion styles still apply. Safest: remove new canvas,
+      // leave visible content and turn off decorative door layers.
+      root.classList.remove("sangram-motion-doors");
+      disableCanvas();
+    };
+    if (reduced.addEventListener) reduced.addEventListener("change", onMotionPreference);
+    else if (reduced.addListener) reduced.addListener(onMotionPreference);
+  }
+
+  // Original script.js registers and runs first. Isolate errors entirely.
+  const safelyBoot = () => {
+    try { boot(); }
+    catch (error) {
+      // No dependencies, errors must never interfere with the original website.
+      console.warn("SANGRAM motion enhancement skipped:", error);
+      document.querySelectorAll(".sangram-motion-logo-active").forEach(el => {
+        el.classList.remove("sangram-motion-logo-active");
+        el.classList.add("sangram-motion-logo-finished");
+      });
+      document.querySelector(".sangram-motion-canvas")?.remove();
+    }
+  };
+  if (document.readyState === "complete") safelyBoot();
+  else document.addEventListener("DOMContentLoaded", safelyBoot, { once: true });
+})();

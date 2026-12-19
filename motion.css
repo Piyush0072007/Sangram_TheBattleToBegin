@@ -1,0 +1,274 @@
+/* SANGRAM-MOTION — PHASE 1 ONLY
+   Additive visual layer. Existing style.css is not edited.
+   Runtime tuning values are declared in CONFIG in motion.js.
+   No effect changes layout, pointer hit areas, or original door leaf transforms.
+*/
+:root {
+  --sm-gold: #C9A24B;
+  --sm-orange: #e94b1b;
+  --sm-ease: cubic-bezier(.16, 1, .3, 1);
+  --sm-settle: 420ms;
+  --sm-word-time: 740ms;
+  --sm-heading-time: 750ms;
+  --sm-divider-time: 850ms;
+  --sm-content-time: 580ms;
+  --sm-door-time: 920ms;
+}
+
+/* One noninteractive, viewport-sized decorative canvas. */
+.sangram-motion-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none !important;
+  z-index: 45;
+  display: block;
+}
+
+/* Keep the native logo in its exact layout box. Only opt in after sampling.
+   Specificity intentionally overrides the old entrance for the enhanced
+   logo intro alone; the original entrance is the no-canvas fallback. */
+html.loaded .logo.sangram-motion-logo-active {
+  opacity: 0;
+  transform: none;
+  animation: none;
+}
+html.loaded .logo.sangram-motion-logo-finished {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+html.loaded .logo.sangram-motion-logo-finished.sangram-motion-logo-settling {
+  animation: sangram-motion-logo-settle var(--sm-settle) var(--sm-ease) both;
+}
+@keyframes sangram-motion-logo-settle {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* The seam starts glowing while the original doors are still opening.
+   The door leaves retain z-index:2; light and dust sit at z-index:1.
+   CSS light works independently of the canvas/JavaScript particle engine. */
+html:not([data-sangram-motion-doors="off"]):not([data-sangram-motion="off"]) .door-graphic::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(152,72,15,.27), transparent 22%, transparent 78%, rgba(152,72,15,.27)),
+    linear-gradient(0deg, rgba(212,112,24,.56), rgba(255,198,76,.17) 22%, transparent 56%),
+    conic-gradient(from 140deg at 50% 0%, transparent 2deg, rgba(232,160,48,.34) 9deg,
+      transparent 19deg 25deg, rgba(255,205,94,.34) 32deg, transparent 42deg 49deg,
+      rgba(230,147,37,.27) 56deg, transparent 66deg 360deg);
+  box-shadow: inset 0 0 18px rgba(191,102,24,.45);
+  opacity: 0;
+  transform: scaleX(.08);
+  transform-origin: 50% 50%;
+  transition: opacity var(--sm-door-time) var(--sm-ease), transform var(--sm-door-time) var(--sm-ease);
+}
+html:not([data-sangram-motion-doors="off"]):not([data-sangram-motion="off"]) .room-card:is(:hover,:focus-within,.door-open) .door-graphic::before {
+  opacity: .92;
+  transform: scaleX(1);
+}
+/* Warm illuminated frame, without overriding the existing door/emblem. */
+html:not([data-sangram-motion-doors="off"]):not([data-sangram-motion="off"]) .room-card:is(:hover,:focus-within,.door-open) .door-graphic {
+  box-shadow: inset 0 0 28px rgba(55,38,20,.12), 0 0 0 1px rgba(185,117,31,.48), 0 0 20px rgba(201,162,75,.29);
+}
+.sangram-motion-door-dust {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 550ms var(--sm-ease);
+}
+.room-card:is(:hover,:focus-within,.door-open) .sangram-motion-door-dust { opacity: 1; }
+.sangram-motion-mote {
+  position: absolute;
+  left: var(--sm-x);
+  top: var(--sm-y);
+  width: var(--sm-size);
+  height: var(--sm-size);
+  border-radius: 50%;
+  background: #a96820;
+  box-shadow: 0 0 2px 1px rgba(255,222,128,.82), 0 0 6px rgba(201,162,75,.67);
+  opacity: .64;
+  pointer-events: none;
+  animation: sangram-motion-ember-drift var(--sm-mote-time) linear var(--sm-mote-delay) infinite;
+  animation-play-state: paused;
+}
+.sangram-motion-orange-mote {
+  background: var(--sm-orange);
+  box-shadow: 0 0 4px rgba(224,97,26,.7);
+}
+@keyframes sangram-motion-ember-drift {
+  0% { transform: translate(0, 14px) scale(.7); opacity: .06; }
+  25% { opacity: .9; }
+  70% { opacity: .63; }
+  100% { transform: translate(var(--sm-drift), calc(-1 * var(--sm-rise))) scale(.44); opacity: 0; }
+}
+.sangram-motion-visible.sangram-motion-atmosphere .sangram-motion-mote,
+.room-card:is(:hover,:focus-within,.door-open) .sangram-motion-door-dust.sangram-motion-visible .sangram-motion-mote {
+  animation-play-state: running;
+}
+/* Editorial battlefield atmosphere, confined to hero areas and edges.
+   Absolutely positioned; no change to the original grid or text positions. */
+.sangram-motion-atmosphere-host { position: relative; isolation: isolate; }
+.sangram-motion-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sangram-motion-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  background:
+    radial-gradient(ellipse at 5% 94%, rgba(201,162,75,.22), transparent 42%),
+    radial-gradient(ellipse at 97% 6%, rgba(233,75,27,.12), transparent 34%);
+  opacity: .72;
+  animation: sangram-motion-haze var(--sm-haze-time,14500ms) ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+.sangram-motion-atmosphere.sangram-motion-visible::before { animation-play-state: running; }
+@keyframes sangram-motion-haze {
+  from { transform: translate(-2%,2%) scale(1); opacity: .55; }
+  to { transform: translate(2%,-2%) scale(1.06); opacity: .92; }
+}
+.sangram-motion-atmosphere .sangram-motion-mote { opacity: .44; }
+.description-main > .sangram-motion-atmosphere { right: 56%; }
+.sangram-motion-suspended .sangram-motion-mote,
+.sangram-motion-suspended .sangram-motion-atmosphere::before { animation-play-state: paused !important; }
+[data-sangram-motion="lite"] .sangram-motion-extra-mote { display: none !important; }
+[data-sangram-motion="lite"] .sangram-motion-atmosphere::before { animation: none; }
+[data-sangram-motion="off"] .sangram-motion-door-dust,
+[data-sangram-motion="off"] .sangram-motion-atmosphere { display: none !important; }
+@media (max-width: 860px) {
+  .description-main > .sangram-motion-atmosphere { right: 0; bottom: 65%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sangram-motion-door-dust, .sangram-motion-atmosphere { display: none !important; }
+  html:not([data-sangram-motion-doors="off"]):not([data-sangram-motion="off"]) .door-graphic::before { display: none; }
+}
+
+/* Preserve heading text, <em>, <br> and whitespace. Each word has its own
+   small inline mask; no fixed width is applied to the heading. */
+.sangram-motion-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: baseline;
+  padding: .10em 0 .16em;
+  margin: -.10em 0 -.16em;
+}
+.sangram-motion-word-inner { display: inline-block; }
+/* The new word masks take over only the hero entrance, so the original
+   whole-heading mask cannot conceal the staggered words. */
+html.loaded .hero-title.sangram-motion-word-sequence {
+  opacity: 1;
+  transform: none;
+  clip-path: none;
+  animation: none;
+}
+.sangram-motion-word-sequence .sangram-motion-word-inner {
+  animation: sangram-motion-word-in var(--sm-word-time) var(--sm-ease) both;
+  animation-delay: var(--sm-word-delay, 0ms);
+}
+@keyframes sangram-motion-word-in {
+  from { transform: translateY(108%); opacity: .25; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+/* Short one-time masks are applied to headings, not whole sections.
+   Original .reveal transitions still govern the parent blocks. */
+.sangram-motion-heading-enter {
+  animation: sangram-motion-heading-in var(--sm-heading-time) var(--sm-ease) both;
+}
+@keyframes sangram-motion-heading-in {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(10px); opacity: .48; }
+  to   { clip-path: inset(0 0 0 0); transform: translateY(0); opacity: 1; }
+}
+.sangram-motion-divider-ready { position: relative; }
+.sangram-motion-divider-ready::after {
+  content: "";
+  position: absolute;
+  height: 1px;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  background: var(--sm-orange);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.sangram-motion-divider-ready.sangram-motion-divider-enter::after {
+  animation: sangram-motion-line-in var(--sm-divider-time) var(--sm-ease) both;
+}
+@keyframes sangram-motion-line-in {
+  0%   { opacity: .62; transform: scaleX(0); }
+  75%  { opacity: .45; transform: scaleX(1); }
+  100% { opacity: .15; transform: scaleX(1); }
+}
+.sangram-motion-content-enter {
+  animation: sangram-motion-content-in var(--sm-content-time) var(--sm-ease) both;
+}
+@keyframes sangram-motion-content-in {
+  from { opacity: .52; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Pause NEW CSS animations only; original animation rules aren't altered. */
+.sangram-motion-suspended .sangram-motion-word-inner,
+.sangram-motion-suspended .sangram-motion-heading-enter,
+.sangram-motion-suspended .sangram-motion-divider-enter::after,
+.sangram-motion-suspended .sangram-motion-content-enter,
+.sangram-motion-suspended .sangram-motion-logo-settling {
+  animation-play-state: paused !important;
+}
+
+/* Pause one-shot NEW animations when their owning element leaves the viewport. */
+.sangram-motion-offscreen .sangram-motion-word-inner,
+.sangram-motion-offscreen.sangram-motion-heading-enter,
+.sangram-motion-offscreen.sangram-motion-divider-enter::after,
+.sangram-motion-offscreen.sangram-motion-content-enter {
+  animation-play-state: paused !important;
+}
+
+/* Lite mode retains simple typography and door atmosphere without expensive
+   continuous effects. Original currency and door animations are untouched. */
+
+
+@media (prefers-reduced-motion: reduce) {
+  .sangram-motion-canvas { display: none !important; }
+  .sangram-motion-word-inner,
+  .sangram-motion-heading-enter,
+  .sangram-motion-content-enter,
+  .sangram-motion-logo-settling,
+  .sangram-motion-divider-enter::after {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  .sangram-motion-divider-enter::after { opacity: 0 !important; }
+  html.loaded .logo.sangram-motion-logo-active { opacity: 1 !important; }
+}
+
+/* Runtime preference change is honored even if changed back before reload. */
+[data-sangram-motion="off"] .sangram-motion-word-inner,
+[data-sangram-motion="off"] .sangram-motion-heading-enter,
+[data-sangram-motion="off"] .sangram-motion-content-enter {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+[data-sangram-motion="off"] .sangram-motion-divider-enter::after {
+  animation: none !important;
+  opacity: 0 !important;
+}
