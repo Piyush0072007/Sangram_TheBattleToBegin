@@ -1402,3 +1402,403 @@ html.loaded .countdown-section {
     min-height: 0;
   }
 }
+
+
+/* =========================================
+   SANGRAM — ADDITIVE UX UPGRADE
+   All original rules and animation keyframes remain above.
+========================================= */
+
+:root {
+  --accent-text: #b83d17;
+  --body-copy: #57514b;
+}
+
+html { scroll-padding-top: 92px; }
+body { overflow-x: clip; }
+.site-shell { width: min(1200px, calc(100% - 64px)); }
+
+a:focus-visible, button:focus-visible, summary:focus-visible,
+.room-card:focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 4px;
+}
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  transform: translateY(-150%);
+  background: var(--ink);
+  color: white;
+  padding: 12px;
+}
+.skip-link:focus { transform: none; }
+.eyebrow, .overline, .section-rail, .countdown-kicker,
+.event-facts small, .room-number span { color: var(--accent-text); }
+.section-rail span + span { color: var(--muted); }
+
+/* Sticky navigation while retaining the original masthead and date. */
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 72px;
+  height: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "brand navigation meta";
+  gap: 16px;
+  background: var(--paper);
+  padding-block: 10px;
+}
+.wordmark { grid-area: brand; white-space: nowrap; }
+.masthead-right {
+  grid-area: meta;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  text-align: right;
+  font-size: 9px;
+  line-height: 1.35;
+  letter-spacing: .09em;
+}
+.masthead-right .edition { color: var(--accent-text); }
+.section-navigation {
+  grid-area: navigation;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.7vw, 24px);
+  min-width: 0;
+}
+.section-navigation a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.section-navigation a:hover,
+.section-navigation a[aria-current="location"] {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.section-navigation .nav-register {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 9px 14px;
+}
+.section-navigation .nav-register:hover,
+.section-navigation .nav-register[aria-current="location"] {
+  background: var(--accent-text);
+  color: white;
+  text-decoration: none;
+}
+.menu-toggle {
+  grid-area: toggle;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  min-height: 44px;
+  background: transparent;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font: 700 12px "DM Sans", Arial, sans-serif;
+  cursor: pointer;
+}
+.menu-toggle[hidden] { display: none !important; }
+
+/* Balanced hero: reuse the existing logo, event line and timer unchanged. */
+.top-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "identity countdown" "links links" "event event";
+  padding-top: 28px;
+}
+.identity {
+  grid-area: identity;
+  min-height: 255px;
+  border: 1px solid var(--ink);
+  background: rgba(255,255,255,.23);
+  padding: 32px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.logo { width: min(390px, 90%); max-height: 170px; margin-bottom: 8px; }
+.overline { font-size: 11px; line-height: 1.65; letter-spacing: .13em; }
+.countdown-section {
+  grid-area: countdown;
+  border: 1px solid var(--ink);
+  border-left: 0;
+  align-content: center;
+  padding: 28px 18px;
+  min-width: 0;
+}
+.countdown-kicker { font-size: 11px; letter-spacing: .14em; margin-bottom: 19px; }
+.countdown-grid { gap: clamp(6px, 1.45vw, 18px); }
+.countdown-unit { min-width: 44px; }
+.countdown-unit span { font-size: clamp(32px, 4.2vw, 52px); }
+.countdown-unit small { font-size: 10px; letter-spacing: .10em; }
+.countdown-separator { font-size: 28px; }
+.countdown-status { font-size: 10px; line-height: 1.5; letter-spacing: .09em; }
+.quick-links {
+  grid-area: links;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 14px;
+  border: 1px solid var(--ink);
+}
+.quick-link { min-height: 70px; gap: 10px; padding: 12px 15px; }
+.quick-label { font-size: 11px; letter-spacing: .055em; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.quick-index, .quick-arrow { flex: 0 0 auto; color: var(--accent-text); }
+.quick-link:hover .quick-index, .quick-link:hover .quick-arrow { color: #ffae94; }
+.register-link { background: var(--accent-text); }
+.register-link .quick-index, .register-link .quick-arrow,
+.register-link:hover .quick-index, .register-link:hover .quick-arrow { color: white; }
+.register-link:hover { background: #913016; }
+.quick-link:focus-visible { outline-offset: -4px; outline-color: currentColor; }
+.event-line { grid-area: event; font-size: 10px; letter-spacing: .09em; }
+
+/* Section rails and balanced typography. The original copy stays intact. */
+.description-section, .rooms-section, .awards-section, .why-section, .faq-section {
+  padding: 52px 0 58px;
+  border-bottom: 1px solid var(--ink);
+}
+.section-rail {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 15px;
+  font-size: 10px;
+  line-height: 1.45;
+  letter-spacing: .12em;
+}
+.section-rail span + span { text-align: right; }
+.description-section { grid-template-columns: 1fr; gap: 29px; }
+.description-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 12px clamp(25px, 5vw, 66px);
+  max-width: none;
+  align-items: start;
+}
+.description-main > .eyebrow { grid-column: 1; grid-row: 1; font-size: 11px; }
+.description-main h1 {
+  grid-column: 1; grid-row: 2;
+  font-size: clamp(47px, 5.9vw, 82px);
+  margin: 0;
+  line-height: .98;
+}
+.description-copy { grid-column: 2; grid-row: 1 / 3; max-width: none; padding-left: 22px; }
+.description-copy .lead { font-size: clamp(21px, 2vw, 25px); line-height: 1.45; }
+.description-copy p { font-size: 15px; line-height: 1.8; }
+.description-copy p:last-child { margin-bottom: 0; }
+.event-facts {
+  grid-column: 1 / -1;
+  margin-top: 18px;
+  border: 1px solid var(--rule);
+  padding: 0;
+  gap: 0;
+}
+.event-facts > div { padding: 17px 20px; border-right: 1px solid var(--rule); min-width: 0; }
+.event-facts > div:last-child { border-right: 0; }
+.event-facts small { font-size: 10px; }
+.event-facts strong { font-size: 14px; }
+.section-heading { margin: 26px 0 25px; }
+.section-heading .eyebrow, .why-layout .eyebrow { font-size: 11px; }
+.section-heading h2, .awards-heading h2, .why-layout h2 {
+  font-size: clamp(39px, 5.1vw, 66px);
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+
+/* Original door graphics, hover/tap/keyboard behavior and classes remain. */
+.room-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.room-card { min-width: 0; padding: clamp(16px, 1.75vw, 22px); }
+.room-number { font-size: 10px; line-height: 1.45; letter-spacing: .09em; }
+.room-card .door-graphic { height: auto; aspect-ratio: 1.63; min-height: 150px; margin: 17px 0 16px; }
+.room-card h3 { font-size: clamp(23px, 2.1vw, 28px); line-height: 1.2; min-height: 2.4em; margin-bottom: 13px; }
+.room-card p { margin-top: 0; padding-top: 13px; border-top: 1px solid var(--rule); font-size: 15px; line-height: 1.7; }
+.room-card p > strong { color: var(--ink); }
+
+/* Matching framed award cards. The original money particles still run. */
+.awards-section > .section-rail { margin-bottom: 25px; }
+.awards-heading { text-align: left; margin-bottom: 25px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 25px; }
+.awards-heading .eyebrow { flex-basis: 100%; font-size: 11px; }
+.awards-heading h2 { margin: 0; font-weight: 600; }
+.awards-note { margin-top: 0; color: var(--accent-text); font-size: 16px; }
+.award-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.award-group { min-height: 0; padding: 24px 22px; background: rgba(245,241,233,.90); }
+.award-group:first-child { padding: 24px 22px; }
+.award-group h3 { min-height: 2.45em; font-size: clamp(22px, 2vw, 27px); font-weight: 600; margin-bottom: 7px; padding-bottom: 15px; }
+.award { padding: 15px 0 12px; gap: 6px; font-size: 14px; }
+.award strong { font-size: clamp(29px, 3.2vw, 40px); color: var(--accent-text); }
+.money-effects { opacity: .32; }
+
+/* Original five experience list items retain their wording and animations. */
+.why-layout { grid-template-columns: .8fr 1.2fr; gap: clamp(25px, 5vw, 60px); margin-top: 28px; }
+.why-list li { padding: 16px 0; font-size: 15px; line-height: 1.65; }
+
+/* Keep the original registration block and CTA, add useful fee context. */
+.registration-section { padding: 50px 0; border-bottom: 1px solid var(--ink); }
+.registration-inner { padding: clamp(32px, 5vw, 62px); }
+.registration-inner .limited { font-size: 11px; letter-spacing: .12em; margin-top: 16px; }
+.registration-inner .price { font-size: clamp(66px, 9vw, 110px); color: #ff815b; line-height: 1.15; }
+.registration-inner h2 { font-size: clamp(35px, 5vw, 60px); line-height: 1.05; }
+.big-cta { min-height: 55px; font-size: 13px; letter-spacing: .075em; background: var(--accent-text); }
+.big-cta:hover { background: #913016; }
+.registration-details { font-size: 14px; line-height: 1.6; margin-top: 23px; color: var(--paper); }
+.registration-inclusions { font-size: 13px; color: #dacfc3; margin-top: 7px; line-height: 1.6; }
+.registration-note { color: #cabfb5; margin-top: 11px; font-size: 12px; line-height: 1.7; }
+.initiative { font-size: 10px; margin-top: 25px; }
+
+/* New FAQ and contact block. Native details/summary works without JS. */
+.faq-layout { display: grid; grid-template-columns: .85fr 1.15fr; gap: clamp(26px, 5vw, 66px); margin-top: 28px; }
+.faq-intro h2 {
+  font: 600 clamp(39px, 5.1vw, 64px)/1 "Playfair Display", Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: -.04em;
+  margin-bottom: 16px;
+}
+.faq-intro > p { font-size: 15px; line-height: 1.65; color: var(--body-copy); }
+.contact-links { border-top: 1px solid var(--rule); margin-top: 20px; }
+.contact-links a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 14px 0; font-size: 14px; border-bottom: 1px solid var(--rule); text-decoration: none; color: var(--ink); }
+.contact-links strong { color: var(--accent-text); font-weight: 700; }
+.contact-links a:hover strong { text-decoration: underline; }
+.faq-list { border-top: 1px solid var(--ink); min-width: 0; }
+.faq-list details { border-bottom: 1px solid var(--rule); }
+.faq-list summary { list-style: none; min-height: 56px; cursor: pointer; position: relative; padding: 17px 34px 16px 0; font-size: 16px; line-height: 1.45; font-weight: 700; }
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary::after { content: "+"; position: absolute; top: 14px; right: 0; font-size: 24px; line-height: 1; color: var(--accent-text); }
+.faq-list details[open] summary::after { content: "−"; }
+.faq-list details[open] summary { color: var(--accent-text); }
+.faq-list details p { padding: 0 23px 17px 0; font-size: 15px; line-height: 1.7; color: var(--body-copy); }
+.faq-list details a { font-weight: 700; color: var(--accent-text); text-underline-offset: 3px; }
+
+/* Original footer logo, event text and Instagram are all retained. */
+.site-footer { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 20px; border-top: 0; padding: 28px 0; }
+.site-footer p { order: 0; width: auto; font-size: 10px; line-height: 1.7; }
+.site-footer > a { justify-self: end; color: var(--accent-text); font-size: 11px; font-weight: 800; text-decoration: none; overflow-wrap: anywhere; }
+.footer-extra { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; border-top: 1px solid var(--rule); padding-top: 24px; text-align: left; }
+.footer-extra > * { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.footer-heading { font-size: 11px; font-weight: 800; color: var(--accent-text); letter-spacing: .12em; margin-bottom: 3px; }
+.footer-extra a { color: var(--ink); text-decoration: none; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.footer-extra a:hover { color: var(--accent-text); text-decoration: underline; }
+
+/* Preserve the original reveal animation and highlight focused room cards. */
+.room-card:focus-within { z-index: 1; }
+
+@media (max-width: 980px) {
+  .site-shell { width: calc(100% - 48px); }
+  .quick-link { gap: 8px; padding-inline: 11px; }
+  .quick-label { font-size: 10px; }
+  .section-navigation { gap: 13px; }
+  .section-navigation a { font-size: 12px; }
+}
+
+@media (max-width: 860px) {
+  html { scroll-padding-top: 90px; }
+  .masthead { grid-template-columns: 1fr auto auto; grid-template-areas: "brand meta toggle" "navigation navigation navigation"; gap: 8px 12px; min-height: 64px; }
+  .masthead-right { font-size: 8px; }
+  .section-navigation { flex-wrap: wrap; justify-content: flex-start; gap: 2px 15px; padding-top: 5px; }
+  .nav-enhanced .menu-toggle { display: flex; }
+  .nav-enhanced .section-navigation { display: none; }
+  .nav-enhanced .section-navigation.is-open { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .nav-enhanced .section-navigation a:not(.nav-register) { border-bottom: 1px solid var(--rule); }
+  .section-navigation .nav-register { margin-top: 7px; justify-content: space-between; }
+  .quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick-link:nth-child(-n+2) { border-bottom: 1px solid var(--rule); }
+  .quick-link:nth-child(even) { border-right: 0; }
+  .quick-link:nth-child(odd) { border-right: 1px solid var(--rule); }
+  .quick-link:nth-child(n+3) { border-bottom: 0; }
+  .quick-label { font-size: 11px; }
+  .room-grid { grid-template-columns: 1fr; gap: 14px; }
+  .room-card { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: auto auto 1fr; gap: 0 22px; padding: 19px; }
+  .room-number { grid-column: 1 / -1; margin-bottom: 14px; }
+  .room-card .door-graphic { grid-column: 1; grid-row: 2 / 4; margin: 0; }
+  .room-card h3 { grid-column: 2; grid-row: 2; min-height: 0; }
+  .room-card p { grid-column: 2; grid-row: 3; }
+  .award-groups { grid-template-columns: 1fr; gap: 14px; }
+  .award-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; align-items: start; }
+  .award-group h3 { margin: 0; min-height: 0; padding: 0; border-bottom: 0; }
+  .award { border: 0; border-left: 1px solid var(--rule); padding: 0 0 0 14px; }
+}
+
+@media (max-width: 620px) {
+  .site-shell { width: calc(100% - 28px); }
+  .masthead { gap: 6px 9px; }
+  .wordmark { font-size: 18px; }
+  .masthead-right { font-size: 7px; letter-spacing: .04em; }
+  .menu-toggle { font-size: 11px; padding: 7px 8px; }
+  .top-area { grid-template-columns: 1fr; grid-template-areas: "identity" "countdown" "links" "event"; padding-top: 16px; }
+  .identity { min-height: 0; padding: 25px 15px; }
+  .logo { width: min(290px, 90%); max-height: 150px; }
+  .overline { font-size: 10px; }
+  .countdown-section { border-top: 0; border-left: 1px solid var(--ink); padding: 22px 10px; }
+  .countdown-unit span { font-size: 34px; }
+  .countdown-grid { gap: 6px; }
+  .countdown-unit { min-width: 42px; }
+  .countdown-unit small { font-size: 9px; letter-spacing: .06em; }
+  .countdown-separator { font-size: 21px; }
+  .countdown-status { font-size: 9px; }
+  .quick-link { padding: 10px 8px; min-height: 72px; gap: 6px; }
+  .quick-index { font-size: 14px; }
+  .quick-arrow { font-size: 14px; }
+  .quick-label { font-size: 10px; letter-spacing: .02em; }
+  .event-line { font-size: 9px; letter-spacing: .03em; }
+  .description-section, .rooms-section, .awards-section, .why-section, .faq-section { padding: 33px 0 39px; }
+  .section-rail { font-size: 10px; letter-spacing: .045em; gap: 10px; padding-bottom: 12px; }
+  .description-section { gap: 23px; }
+  .description-main { grid-template-columns: 1fr; grid-template-rows: none; gap: 14px; }
+  .description-main > .eyebrow, .description-main h1, .description-copy { grid-column: 1; grid-row: auto; }
+  .description-main h1 { font-size: clamp(43px, 10vw, 57px); }
+  .description-copy { padding-left: 14px; }
+  .description-copy p { font-size: 14px; }
+  .description-copy .lead { font-size: 21px; }
+  .event-facts { grid-template-columns: 1fr; margin-top: 8px; }
+  .event-facts > div { padding: 12px 15px; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .event-facts > div:last-child { border-bottom: 0; }
+  .room-card { display: flex; padding: 16px; }
+  .room-number { margin-bottom: 0; }
+  .room-card .door-graphic { margin: 14px 0; }
+  .room-card h3 { min-height: 0; font-size: 26px; }
+  .room-card p { font-size: 14px; }
+  .awards-heading { display: block; }
+  .awards-heading h2 { margin: 10px 0; }
+  .award-group, .award-group:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 18px; }
+  .award-group h3 { grid-column: 1 / -1; padding-bottom: 13px; border-bottom: 1px solid var(--rule); }
+  .award { padding: 0; border: 0; }
+  .award:last-child { padding-left: 11px; border-left: 1px solid var(--rule); }
+  .award strong { font-size: clamp(26px, 7vw, 34px); }
+  .award span { font-size: 12px; }
+  .why-layout, .faq-layout { grid-template-columns: 1fr; gap: 18px; }
+  .why-list li { font-size: 14px; }
+  .registration-section { padding: 33px 0; }
+  .registration-inner { padding: 32px 17px; }
+  .registration-inner h2 { font-size: clamp(33px, 8.4vw, 43px); }
+  .big-cta { font-size: 12px; }
+  .faq-list summary { font-size: 15px; }
+  .site-footer { grid-template-columns: 1fr; text-align: left; gap: 14px; }
+  .site-footer p { text-align: left; }
+  .site-footer > a { justify-self: start; }
+  .footer-extra { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 15px; }
+  .footer-extra > :last-child { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

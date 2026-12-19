@@ -12,10 +12,12 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
+  <noscript><style>.hero-title { opacity: 1; transform: none; clip-path: none; }</style></noscript>
 </head>
 
 <body>
-  <main class="site-shell">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <main class="site-shell" id="main">
 
     <header class="masthead">
       <a class="wordmark" href="#top" aria-label="Sangram home">SANGRAM<span>.</span></a>
@@ -23,6 +25,15 @@
         <span>THE BATTLE TO BECOME</span>
         <span class="edition">09—10 JANUARY 2027</span>
       </div>
+      <button type="button" class="menu-toggle" aria-controls="section-navigation" aria-expanded="false" hidden>Menu <span aria-hidden="true">☰</span></button>
+      <nav class="section-navigation" id="section-navigation" aria-label="Main navigation">
+        <a href="#about">About</a>
+        <a href="#committees">Committees</a>
+        <a href="#awards">Awards</a>
+        <a href="#experience">Experience</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-register" href="#register">Register <span aria-hidden="true">↗</span></a>
+      </nav>
     </header>
 
     <section class="top-area" id="top">
@@ -64,7 +75,7 @@
       <!-- Countdown timer -->
       <div class="countdown-section" id="countdown">
         <p class="countdown-kicker">THE COUNTDOWN HAS BEGUN</p>
-        <div class="countdown-grid">
+        <div class="countdown-grid" role="timer" aria-label="Countdown until 9 January 2027">
           <div class="countdown-unit">
             <span id="days">00</span>
             <small>DAYS</small>
@@ -89,7 +100,7 @@
       </div>
     </section>
 
-    <section class="description-section reveal">
+    <section class="description-section reveal" id="about">
       <div class="section-rail">
         <span>01 / THE BATTLE</span>
         <span>READ THE BRIEF ↓</span>
@@ -123,7 +134,7 @@
       </div>
     </section>
 
-    <section class="rooms-section reveal">
+    <section class="rooms-section reveal" id="committees">
       <div class="section-rail">
         <span>02 / THE BATTLE ROOMS</span>
         <span>THREE ROOMS. ONE BATTLE.</span>
@@ -170,7 +181,7 @@
       </div>
     </section>
 
-    <section class="awards-section reveal">
+    <section class="awards-section reveal" id="awards">
       <div class="money-effects" aria-hidden="true"></div>
 
       <div class="section-rail">
@@ -223,7 +234,7 @@
       </div>
     </section>
 
-    <section class="why-section reveal">
+    <section class="why-section reveal" id="experience">
       <div class="section-rail">
         <span>04 / WHY SANGRAM?</span>
         <span>WHAT'S IN THE ARENA</span>
@@ -260,25 +271,75 @@
       </div>
     </section>
 
-    <section class="registration-section reveal">
+    <section class="registration-section reveal" id="register">
       <div class="registration-inner">
-        <p class="eyebrow">NOW REGISTERING · EARLY BIRD</p>
-        <p class="limited">FIRST 25 REGISTRATIONS ONLY</p>
-        <div class="price">₹1,199</div>
+        <p class="eyebrow">NOW REGISTERING</p>
+        <p class="limited">CURRENT DELEGATE REGISTRATION FEE</p>
+        <div class="price">₹1,499</div>
         <h2>The battle awaits.<br><em>Claim your seat.</em></h2>
 
         <a class="big-cta" href="https://nexus.funology.club/c/sangram-the-battle-to-become" target="_blank" rel="noopener noreferrer">
   REGISTER AS A DELEGATE <span>↗</span>
 </a>
 
+        <p class="registration-details">09–10 January 2027 · Columbia Professional University, Raipur</p>
+        <p class="registration-inclusions">Two-day conference · Committee participation · SideQuest passes</p>
+        <p class="registration-note">Check the official registration page for the latest fee and availability.</p>
         <p class="initiative">AN INITIATIVE BY <strong>FUNOLOGY</strong><br>CO-PRESENTED BY COLUMBIA PROFESSIONAL UNIVERSITY</p>
       </div>
     </section>
 
-    <footer class="reveal">
+    <section class="faq-section reveal" id="faq" aria-labelledby="faq-heading">
+      <div class="section-rail">
+        <span>05 / FREQUENTLY ASKED QUESTIONS</span>
+        <span>BEFORE YOU ENTER THE ARENA</span>
+      </div>
+      <div class="faq-layout">
+        <div class="faq-intro">
+          <h2 id="faq-heading">Know before<br>you <em>go.</em></h2>
+          <p>For event-related enquiries, reach out to the organising team.</p>
+          <div class="contact-links">
+            <a href="tel:+919179900970"><span>Funology</span><strong>+91 91799 00970</strong></a>
+            <a href="tel:+916267145292"><span>Piyush</span><strong>+91 62671 45292</strong></a>
+          </div>
+        </div>
+        <div class="faq-list">
+          <details><summary>When and where is SANGRAM?</summary><p>9–10 January 2027 at Columbia Professional University, Raipur, Chhattisgarh.</p></details>
+          <details><summary>How do I register as a delegate?</summary><p>Visit the <a href="https://nexus.funology.club/c/sangram-the-battle-to-become" target="_blank" rel="noopener noreferrer">official registration page</a> to check the current fee and availability and complete your registration.</p></details>
+          <details><summary>How do I check portfolio availability?</summary><p>View the <a href="https://docs.google.com/spreadsheets/d/1wAB6bQ1Z7pRXznxALDfKHx411tn_uwGtwBaGgcRsh3s/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer">Live Matrix</a> and refer to the registration page for portfolio selection.</p></details>
+          <details><summary>Which committees are available?</summary><p>Lok Sabha, Chhattisgarh Vidhan Sabha and National Press. Read the agendas and committee brief in the <a href="#committees">committee section</a>.</p></details>
+          <details><summary>Can I join the Organising Committee?</summary><p>View the <a href="https://forms.gle/DKsEYQ6pahNcpHiz8" target="_blank" rel="noopener noreferrer">Organising Committee Form</a> to apply.</p></details>
+          <details><summary>What is included in participation?</summary><p>Two days at the conclave, committee participation, and passes for SideQuest (DJ Eve &amp; Socials).</p></details>
+          <details><summary>Where can I confirm eligibility, dress code, schedule or refund rules?</summary><p>Contact the organising team at the listed numbers or the <a href="https://www.instagram.com/thebattletobecome?lqvp=bjJhemh0eHYzMmxz" target="_blank" rel="noopener noreferrer">official Instagram account</a> for confirmed details before registering.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <footer class="reveal site-footer">
       <div class="footer-logo">SANGRAM<span>.</span></div>
       <p>THE BATTLE TO BECOME<br>09—10 JANUARY 2027 · RAIPUR<br>AN INITIATIVE BY FUNOLOGY</p>
       <a href="https://www.instagram.com/thebattletobecome?lqvp=bjJhemh0eHYzMmxz" target="_blank" rel="noopener noreferrer">@THEBATTLETOBECOME ↗</a>
+      <div class="footer-extra">
+        <nav aria-label="Explore SANGRAM">
+          <span class="footer-heading">EXPLORE</span>
+          <a href="#about">About</a>
+          <a href="#committees">Committees &amp; agendas</a>
+          <a href="#awards">Cash awards</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div>
+          <span class="footer-heading">GET INVOLVED</span>
+          <a href="https://nexus.funology.club/c/sangram-the-battle-to-become" target="_blank" rel="noopener noreferrer">Delegate registration ↗</a>
+          <a href="https://docs.google.com/spreadsheets/d/1wAB6bQ1Z7pRXznxALDfKHx411tn_uwGtwBaGgcRsh3s/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer">Live Matrix ↗</a>
+          <a href="https://forms.gle/DKsEYQ6pahNcpHiz8" target="_blank" rel="noopener noreferrer">Organising Committee ↗</a>
+        </div>
+        <div>
+          <span class="footer-heading">CONTACT</span>
+          <a href="tel:+919179900970">Funology · +91 91799 00970</a>
+          <a href="tel:+916267145292">Piyush · +91 62671 45292</a>
+          <a href="#top">Back to top ↑</a>
+        </div>
+      </div>
     </footer>
 
   </main>

@@ -314,3 +314,108 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
 });
+
+
+// =========================================
+// 5. ADDITIVE NAVIGATION AND ACCESSIBILITY
+// Original committee doors, scroll reveal, flying currency,
+// logo/hero entrances and countdown code remain intact above.
+// =========================================
+
+document.addEventListener("DOMContentLoaded", () => {
+  const navigation = document.getElementById("section-navigation");
+  const menuToggle = document.querySelector(".menu-toggle");
+  const masthead = document.querySelector(".masthead");
+
+  if (!navigation || !menuToggle || !masthead) return;
+
+  // The menu is visible without JavaScript. Enhance only after wiring controls.
+  const mobile = window.matchMedia("(max-width: 860px)");
+  const links = Array.from(navigation.querySelectorAll('a[href^="#"]'));
+  const sections = links.map((link) => ({
+    link,
+    section: document.getElementById(link.hash.slice(1))
+  })).filter((item) => item.section);
+
+  function setMenu(open) {
+    navigation.classList.toggle("is-open", open);
+    menuToggle.setAttribute("aria-expanded", String(open));
+  }
+
+  menuToggle.addEventListener("click", () => {
+    setMenu(menuToggle.getAttribute("aria-expanded") !== "true");
+  });
+
+  navigation.addEventListener("click", (event) => {
+    if (mobile.matches && event.target.closest("a")) setMenu(false);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+      setMenu(false);
+      menuToggle.focus();
+    }
+  });
+
+  if (mobile.addEventListener) {
+    mobile.addEventListener("change", () => setMenu(false));
+  } else if (mobile.addListener) {
+    mobile.addListener(() => setMenu(false));
+  }
+
+  menuToggle.hidden = false;
+  document.documentElement.classList.add("nav-enhanced");
+
+  // Highlight the section currently visible, without modifying URL history.
+  let pending = false;
+  function updateActiveSection() {
+    pending = false;
+    const offset = masthead.getBoundingClientRect().height + 45;
+    let active = null;
+    for (const item of sections) {
+      if (item.section.getBoundingClientRect().top <= offset &&
+          (!active || item.section.getBoundingClientRect().top > active.section.getBoundingClientRect().top)) {
+        active = item;
+      }
+    }
+    for (const item of sections) {
+      if (item === active) item.link.setAttribute("aria-current", "location");
+      else item.link.removeAttribute("aria-current");
+    }
+  }
+
+  window.addEventListener("scroll", () => {
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(updateActiveSection);
+    }
+  }, { passive: true });
+  window.addEventListener("resize", updateActiveSection);
+  updateActiveSection();
+
+  // Keyboard focus and direct anchor navigation must reveal their destination.
+  // This is a fallback, not a replacement for the original scroll observer.
+  function revealAncestors(element) {
+    while (element && element !== document.body) {
+      if (element.classList && element.classList.contains("reveal")) {
+        element.classList.add("is-visible");
+      }
+      element = element.parentElement;
+    }
+  }
+
+  document.addEventListener("focusin", (event) => revealAncestors(event.target));
+  document.addEventListener("click", (event) => {
+    const anchor = event.target.closest('a[href^="#"]');
+    if (anchor) revealAncestors(document.getElementById(anchor.hash.slice(1)));
+  });
+
+  // Respect direct links such as /#committees and /#faq.
+  if (window.location.hash) {
+    try {
+      revealAncestors(document.getElementById(decodeURIComponent(window.location.hash.slice(1))));
+    } catch {
+      // Invalid URL fragments do not affect existing interactions.
+    }
+  }
+});
