@@ -598,3 +598,34 @@
   const boot=()=>{try{init();}catch(e){console.warn('SANGRAM Phase 2 skipped:',e);}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* SANGRAM Phase 3 — no changes to existing timers or interaction handlers. */
+(()=>{
+ 'use strict';
+ const config={progress:true,entry:true,grain:true,depth:true,dust:true,emphasis:true,photos:true,nav:true,counters:true,sound:true,depthPx:9,dustCounts:[7,5,8,4],countMs:700};
+ function boot(){
+ const root=document.documentElement, reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const full=()=>!reduced.matches&&root.dataset.sangramMotion==='full'&&innerWidth>860;
+ const decorative=(cls,parent=document.body)=>{const e=document.createElement('div');e.className=cls;e.setAttribute('aria-hidden','true');parent.append(e);return e;};
+ if(config.progress)decorative('sm3-progress');
+ if(config.entry&&!reduced.matches){const e=decorative('sm3-curtain');setTimeout(()=>e.remove(),800);}
+ if(config.grain)decorative('sm3-grain');
+ const sections=[...document.querySelectorAll('.description-section,.rooms-section,.awards-section,.why-section')];
+ const active=new Set();const depths=new Map();
+ const io='IntersectionObserver'in window?new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{target.classList.toggle('sm3-inview',isIntersecting);if(isIntersecting)active.add(target);else active.delete(target);})):null;
+ sections.forEach((s,i)=>{if(!io)return;if(getComputedStyle(s).position==='static')s.style.position='relative';io.observe(s);if(config.dust){const layer=decorative('sm3-atmosphere',s);for(let j=0;j<config.dustCounts[i%4];j++){const dot=document.createElement('i');dot.style.cssText=`--x:${(j*37+13)%96}%;--y:${(j*29+17)%94}%;--duration:${8+j%4}s;--delay:${-j*1.3}s`;layer.append(dot);}}if(config.depth)depths.set(s,decorative('sm3-depth',s));});
+ const nav=[...document.querySelectorAll('nav, .sticky-nav, .site-nav, .site-navigation, .site-header')].find(e=>['fixed','sticky'].includes(getComputedStyle(e).position));
+ if(nav&&config.nav)nav.classList.add('sm3-nav');
+ let previous=scrollY, frame=0;
+ function update(){frame=0;const y=Math.max(0,scrollY),max=Math.max(1,root.scrollHeight-innerHeight);if(config.progress)root.style.setProperty('--sm3-progress',Math.min(1,y/max));if(nav&&config.nav){nav.classList.toggle('sm3-scrolled',y>40);if(!full()||y<100||nav.matches(':focus-within')||nav.querySelector('[aria-expanded="true"]'))nav.classList.remove('sm3-away');else if(Math.abs(y-previous)>5){nav.classList.toggle('sm3-away',y>previous);previous=y;}}if(full())active.forEach(s=>{const d=depths.get(s);if(d){const r=s.getBoundingClientRect();d.style.setProperty('--sm3-depth',Math.max(-config.depthPx,Math.min(config.depthPx,(r.top+r.height/2-innerHeight/2)*.025))+'px');}});}
+ const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(update);};
+ addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});schedule();
+ const once='IntersectionObserver'in window?new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{if(!isIntersecting)return;once.unobserve(target);if(target.classList.contains('sm3-emphasis'))target.classList.add('sm3-seen');else if(target.tagName==='IMG'){if(full())target.classList.add('sm3-photo');}else if(config.counters&&!reduced.matches&&!document.hidden&&target.animate){/* Visual counter accent; original text remains available to assistive technology. */target.animate([{opacity:.65,scale:'.96'},{opacity:1,scale:'1'}],{duration:config.countMs,easing:'ease-out'});}}),{threshold:.15}):null;
+ if(once){if(config.emphasis)document.querySelectorAll('.hero-title em,.section-heading h2 em,.registration-inner h2 em').forEach(e=>{e.classList.add('sm3-emphasis');once.observe(e);});if(config.photos)document.querySelectorAll('main img:not(.logo):not(.committee-emblem)').forEach(e=>{if(!e.complete)e.loading='lazy';once.observe(e);});if(config.counters)document.querySelectorAll('.award strong').forEach(e=>once.observe(e));}
+ document.querySelectorAll('footer a,.quick-link').forEach(e=>e.classList.add('sm3-link'));
+ if(config.sound){const host=document.querySelector('footer');if(host){const b=document.createElement('button');b.type='button';b.className='sm3-sound';b.textContent='Sound: off';b.setAttribute('aria-pressed','false');host.append(b);let enabled=false,ctx;const tone=(freq,duration)=>{if(!enabled||!ctx||ctx.state!=='running'||document.hidden||reduced.matches)return;const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type='triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.55,t+duration);g.gain.setValueAtTime(.018,t);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+duration);};b.addEventListener('click',async()=>{try{if(!enabled){const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio){b.disabled=true;b.textContent='Sound unavailable';return;}ctx=ctx||new Audio();await ctx.resume();enabled=true;}else{enabled=false;await ctx.suspend();}b.textContent='Sound: '+(enabled?'on':'off');b.setAttribute('aria-pressed',String(enabled));}catch{enabled=false;b.textContent='Sound: off';b.setAttribute('aria-pressed','false');}});document.querySelectorAll('.room-card').forEach(e=>{e.addEventListener('pointerenter',()=>{if(full())tone(115,.22);},{passive:true});e.addEventListener('click',()=>{if(!full())tone(115,.22);});});const sec=document.querySelector('#seconds');if(sec){let old=sec.textContent;new MutationObserver(()=>{const next=sec.textContent;if(next!==old){old=next;const r=sec.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)tone(280,.055);}}).observe(sec,{childList:true,subtree:true,characterData:true});}}}
+ document.addEventListener('visibilitychange',()=>{root.classList.toggle('sm3-paused',document.hidden);if(!document.hidden)schedule();});
+ reduced.addEventListener?.('change',()=>{nav?.classList.remove('sm3-away');schedule();});
+ }
+ const safe=()=>{try{boot();}catch(e){console.warn('SANGRAM Phase 3 skipped:',e);}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',safe,{once:true});else safe();
+})();
