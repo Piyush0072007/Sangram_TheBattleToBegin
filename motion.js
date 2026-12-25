@@ -7,7 +7,7 @@
   const CONFIG = {
     features: { logo: true, cursor: true, doors: true, typography: true, scroll: true, atmosphere: true },
     colors: { gold: "#C9A24B", orange: "#e94b1b" },
-    durations: { logo: 2800, logoLite: 1450, settle: 420, word: 680, stagger: 110,
+    durations: { logo: 2800, logoLite: 1450, logoMax: 3500, logoLiteMax: 2000, settle: 420, word: 680, stagger: 110,
       heading: 680, divider: 800, content: 540, door: 920, dustMin: 3600, dustMax: 7400, haze: 14500, liteScale: .66 },
     particles: { logo: 540, logoLite: 20, cursor: 9, door: 16, doorLite: 4, atmosphere: 14, atmosphereLite: 4,
       mobileTotalCap: 40, sampleWidth: 220, pixelRatioCap: 1.5 },
@@ -214,6 +214,9 @@
     }));
     let intro = null;
     let introCancelled = false;
+    let introWatchdog = 0;
+    // One short opportunity per load. A late image must not disappear again.
+    const introDeadline = performance.now() + (mode === "lite" ? durations.logoLiteMax : durations.logoMax);
     let logoVisible = false;
     let logoObserver = null;
     const logo = document.querySelector(".identity .logo");
@@ -296,19 +299,38 @@
     }
     function startLogo() {
       if (!features.logo || !logo || intro || introCancelled || sessionSeen() ||
-          !logoVisible || !logo.complete || !logo.naturalWidth || disabled || reduced.matches) return;
+          !logoVisible || !logo.complete || !logo.naturalWidth || disabled || reduced.matches || document.hidden) return;
       try {
+        const duration = mode === "lite" ? durations.logoLite : durations.logo;
+        if (introDeadline - performance.now() < duration) {
+          introCancelled = true;
+          logoObserver?.disconnect();
+          return;
+        }
         const targets = sampleLogo(logo);
         if (targets.length < 12) { introCancelled = true; return; }
         const rect = logoRect();
         if (rect.w < 10 || rect.h < 10) return;
-        intro = { points: targets, elapsed: 0, duration: mode === "lite" ? durations.logoLite : durations.logo, settling: false };
+        const startedAt = performance.now();
+        const remaining = Math.min(introDeadline - startedAt, mode === "lite" ? durations.logoLiteMax : durations.logoMax);
+        if (remaining < duration) {
+          // Keep the already-visible native logo if the image/observer was late.
+          introCancelled = true;
+          logoObserver?.disconnect();
+          return;
+        }
+        intro = { points: targets, startedAt, duration, settling: false };
+        // Arm the independent timer BEFORE hiding the native logo. CSS has a
+        // second, independent reveal deadline if JS callbacks are suspended.
+        introWatchdog = setTimeout(() => finishLogo(true), remaining);
+        logo.style.setProperty("--sm-logo-max-time", remaining + "ms");
         markSession();
         logo.classList.add("sangram-motion-logo-active");
         schedule();
       } catch {
-        // Tainted/missing/unsupported image: original CSS fade-in is retained.
-        introCancelled = true;
+        // Failure after activation must also release the real logo immediately.
+        if (intro) finishLogo(true);
+        else introCancelled = true;
       }
     }
 
@@ -324,14 +346,28 @@
         if (skip) { introCancelled = true; if (features.logo && logo) markSession(); }
         return;
       }
-      if (skip) {
-        logo.classList.remove("sangram-motion-logo-active", "sangram-motion-logo-settling");
-        logo.classList.add("sangram-motion-logo-finished");
-      } else {
-        settleLogo();
-      }
+      // Both the normal end and all cancellation paths converge on an
+      // unconditional visible state, including after a partially played fade.
+      clearTimeout(introWatchdog);
+      introWatchdog = 0;
       introCancelled = true;
       intro = null;
+      logo.classList.remove("sangram-motion-logo-active", "sangram-motion-logo-settling");
+      logo.classList.add("sangram-motion-logo-finished");
+      logo.style.removeProperty("--sm-logo-max-time");
+      logoObserver?.disconnect();
+      if (frame && !cursorNeedsFrame()) {
+        cancelAnimationFrame(frame);
+        frame = 0; last = 0;
+      }
+      // A timer/visibility skip may occur without another canvas frame.
+      // Clear stranded logo particles, retaining any existing idle cursor ring.
+      if (skip && !disabled) {
+        try {
+          clear();
+          if (!document.hidden) drawCursor(0);
+        } catch { /* The logo is already visible, even if the canvas failed. */ }
+      }
     }
 
     if (features.logo && logo && !sessionSeen()) {
@@ -380,12 +416,13 @@
       window.addEventListener("blur", hideCursor);
     }
 
-    function drawLogo(dt) {
+    function drawLogo(now) {
       if (!intro || !logoVisible) return;
       const r = logoRect();
       if (r.y + r.h < 0 || r.y > viewH || r.w < 1) { finishLogo(true); return; }
-      intro.elapsed += dt;
-      const progress = clamp(intro.elapsed / intro.duration, 0, 1);
+      // Intro duration is wall-clock elapsed time, never accumulated capped
+      // frame deltas. Cursor smoothing and the original FPS guard stay intact.
+      const progress = clamp((now - intro.startedAt) / intro.duration, 0, 1);
       const revealAt = mode === "lite" ? .60 : .82;
       const fade = progress > revealAt ? clamp((1 - progress) / (1 - revealAt), 0, 1) : 1;
       if (progress >= revealAt) settleLogo();
@@ -475,7 +512,7 @@
       }
       try {
         clear();
-        drawLogo(dt);
+        drawLogo(now);
         drawCursor(dt);
       } catch {
         disableCanvas();
@@ -515,10 +552,15 @@
     document.addEventListener("visibilitychange", () => {
       root.classList.toggle("sangram-motion-suspended", document.hidden);
       if (document.hidden) {
+        // Do not resume a half-hidden logo after a background-tab suspension.
+        if (intro) finishLogo(true);
         if (frame) cancelAnimationFrame(frame);
         frame = 0; last = 0; slowFrames = 0;
         if (!disabled) clear();
-      } else schedule();
+      } else {
+        startLogo(); // Only within the initial deadline, if not yet attempted.
+        schedule();
+      }
     });
 
     const onMotionPreference = () => {

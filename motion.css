@@ -30,9 +30,15 @@
    Specificity intentionally overrides the old entrance for the enhanced
    logo intro alone; the original entrance is the no-canvas fallback. */
 html.loaded .logo.sangram-motion-logo-active {
-  opacity: 0;
+  opacity: 1;
   transform: none;
-  animation: none;
+  /* CSS-only fail-open: a frozen JS clock/rAF cannot keep the logo hidden.
+     The underlying opacity stays visible if animations are unavailable. */
+  animation: sangram-motion-logo-failsafe var(--sm-logo-max-time, 3500ms) steps(1, end) both;
+}
+@keyframes sangram-motion-logo-failsafe {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 html.loaded .logo.sangram-motion-logo-finished {
   opacity: 1;
@@ -226,10 +232,11 @@ html.loaded .hero-title.sangram-motion-word-sequence {
 .sangram-motion-suspended .sangram-motion-word-inner,
 .sangram-motion-suspended .sangram-motion-heading-enter,
 .sangram-motion-suspended .sangram-motion-divider-enter::after,
-.sangram-motion-suspended .sangram-motion-content-enter,
-.sangram-motion-suspended .sangram-motion-logo-settling {
+.sangram-motion-suspended .sangram-motion-content-enter {
   animation-play-state: paused !important;
 }
+/* A short logo settle must never be paused at zero opacity. Its independent
+   JS visibility handler completes it immediately when the tab is hidden. */
 
 /* Pause one-shot NEW animations when their owning element leaves the viewport. */
 .sangram-motion-offscreen .sangram-motion-word-inner,
