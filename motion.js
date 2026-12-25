@@ -7,11 +7,11 @@
   const CONFIG = {
     features: { logo: true, cursor: true, doors: true, typography: true, scroll: true, atmosphere: true },
     colors: { gold: "#C9A24B", orange: "#e94b1b" },
-    durations: { logo: 2800, logoLite: 1450, settle: 420, word: 740, stagger: 120,
-      heading: 750, divider: 850, content: 580, door: 920, dustMin: 3600, dustMax: 7400, haze: 14500, liteScale: .66 },
+    durations: { logo: 2800, logoLite: 1450, settle: 420, word: 680, stagger: 110,
+      heading: 680, divider: 800, content: 540, door: 920, dustMin: 3600, dustMax: 7400, haze: 14500, liteScale: .66 },
     particles: { logo: 540, logoLite: 20, cursor: 9, door: 16, doorLite: 4, atmosphere: 14, atmosphereLite: 4,
       mobileTotalCap: 40, sampleWidth: 220, pixelRatioCap: 1.5 },
-    cursor: { normalRadius: 14, activeRadius: 21, downRadius: 10, follow: .14 },
+    cursor: { normalRadius: 14, activeRadius: 21, downRadius: 10, follow: .16, idleAfter: 480 },
     device: { liteWidth: 860, maxLowCores: 4, maxLowMemory: 4 },
     fps: { badFrameMs: 33, consecutive: 28 },
     ease: "cubic-bezier(.16, 1, .3, 1)",
@@ -146,9 +146,9 @@
         const mote = decorative("sangram-motion-mote");
         if (i >= liteCount) mote.classList.add("sangram-motion-extra-mote");
         const edge = i % 2 === 0;
-        mote.style.setProperty("--sm-x", (atmosphere ? (edge ? rand(3, 17) : rand(83, 97)) : rand(8, 92)) + "%");
-        mote.style.setProperty("--sm-y", rand(12, 95) + "%");
-        mote.style.setProperty("--sm-size", rand(atmosphere ? 1.7 : 2.2, atmosphere ? 3.6 : 4.3) + "px");
+        mote.style.setProperty("--sm-x", (atmosphere ? (edge ? rand(3, 17) : rand(83, 97)) : rand(17, 83)) + "%");
+        mote.style.setProperty("--sm-y", rand(atmosphere ? 12 : 28, 95) + "%");
+        mote.style.setProperty("--sm-size", rand(atmosphere ? 1.7 : 1.3, atmosphere ? 3.6 : 3.2) + "px");
         mote.style.setProperty("--sm-drift", rand(-22, 22) + "px");
         mote.style.setProperty("--sm-rise", rand(24, 68) + "px");
         mote.style.setProperty("--sm-mote-time", rand(durations.dustMin, durations.dustMax) + "ms");
@@ -208,7 +208,7 @@
     let viewW = 0, viewH = 0, dpr = 1, frame = 0, last = 0, disabled = false;
     let quality = 1, forceLite = false, slowFrames = 0;
     const cursor = { active: false, x: 0, y: 0, tx: 0, ty: 0, radius: CONFIG.cursor.normalRadius,
-      over: false, down: false, motion: 0, elapsed: 0 };
+      over: false, down: false, motion: 0, elapsed: 0, idle: 0 };
     const motes = Array.from({ length: limits.cursor }, () => ({
       angle: rand(0, Math.PI * 2), distance: rand(23, 47), phase: rand(0, Math.PI * 2)
     }));
@@ -229,8 +229,11 @@
     }
     resizeCanvas();
 
-    const hasWork = () => Boolean(intro ||
-      (features.cursor && mode === "full" && cursor.active));
+    // Keep a static ring when the pointer rests; do not redraw the canvas
+    // on every refresh for the rest of the visit.
+    const cursorNeedsFrame = () => features.cursor && mode === "full" && cursor.active &&
+      cursor.idle < CONFIG.cursor.idleAfter;
+    const hasWork = () => Boolean(intro || cursorNeedsFrame());
     function schedule() {
       if (!disabled && !document.hidden && !frame && hasWork()) frame = requestAnimationFrame(render);
     }
@@ -266,9 +269,15 @@
         const j = i + Math.floor(Math.random() * (candidates.length - i));
         [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
       }
-      return candidates.slice(0, n).map(p => ({
-        ...p, startX: clamp(p.x + rand(-.8, .8), -.14, 1.14), startY: clamp(p.y + rand(-1.15, 1.15), -.3, 1.3),
-        delay: rand(0, .23), size: rand(.7, 1.7), gold: Math.random() < .36
+      // Two restrained streams converge like an opening banner. Targets
+      // still come from the real pixels in the original supplied logo.
+      return candidates.slice(0, n).map((p, i) => ({
+        ...p,
+        startX: i % 2 ? rand(.78, 1.05) : rand(-.05, .22),
+        startY: clamp(p.y + rand(-.55, .55), -.12, 1.12),
+        bend: (i % 2 ? 1 : -1) * rand(.10, .26),
+        delay: rand(0, .16) + Math.abs(p.x - .5) * .09,
+        size: rand(.7, 1.65), gold: Math.random() < .36
       }));
     }
 
@@ -352,17 +361,23 @@
         if (mode !== "full" || e.pointerType === "touch" || reduced.matches || disabled) return;
         if (!cursor.active) { cursor.x = e.clientX; cursor.y = e.clientY; }
         cursor.active = true;
+        cursor.idle = 0;
         cursor.tx = e.clientX;
         cursor.ty = e.clientY;
         cursor.over = Boolean(e.target.closest?.("a, button, summary, .room-card, input, select, textarea, [role=button]"));
         cursor.down = (e.buttons & 1) !== 0;
         schedule();
       }, { passive: true });
-      window.addEventListener("pointerdown", () => { cursor.down = true; schedule(); }, { passive: true });
-      window.addEventListener("pointerup", () => { cursor.down = false; schedule(); }, { passive: true });
-      window.addEventListener("pointercancel", () => { cursor.active = false; }, { passive: true });
-      document.addEventListener("pointerout", e => { if (!e.relatedTarget) cursor.active = false; }, { passive: true });
-      window.addEventListener("blur", () => { cursor.active = false; });
+      window.addEventListener("pointerdown", () => { cursor.down = true; cursor.idle = 0; schedule(); }, { passive: true });
+      window.addEventListener("pointerup", () => { cursor.down = false; cursor.idle = 0; schedule(); }, { passive: true });
+      const hideCursor = () => {
+        cursor.active = false;
+        // The idle canvas may have no scheduled frame to clear it.
+        if (!disabled && !intro) clear();
+      };
+      window.addEventListener("pointercancel", hideCursor, { passive: true });
+      document.addEventListener("pointerout", e => { if (!e.relatedTarget) hideCursor(); }, { passive: true });
+      window.addEventListener("blur", hideCursor);
     }
 
     function drawLogo(dt) {
@@ -371,8 +386,9 @@
       if (r.y + r.h < 0 || r.y > viewH || r.w < 1) { finishLogo(true); return; }
       intro.elapsed += dt;
       const progress = clamp(intro.elapsed / intro.duration, 0, 1);
-      const fade = progress > .82 ? clamp((1 - progress) / .18, 0, 1) : 1;
-      if (progress >= .82) settleLogo();
+      const revealAt = mode === "lite" ? .60 : .82;
+      const fade = progress > revealAt ? clamp((1 - progress) / (1 - revealAt), 0, 1) : 1;
+      if (progress >= revealAt) settleLogo();
       ctx.save();
       // Contain the effect around its image box; never obscure surrounding text.
       ctx.beginPath();
@@ -392,12 +408,14 @@
           const local = clamp((progress - p.delay) / (1 - p.delay) * 1.18, 0, 1);
           const t = easeOut(local);
           const x = r.x + lerp(p.startX, p.x, t) * r.w;
-          const y = r.y + lerp(p.startY, p.y, t) * r.h;
+          const arc = 4 * t * (1 - t) * p.bend;
+          const y = r.y + (lerp(p.startY, p.y, t) + arc) * r.h;
           if (mode === "full" && i % 7 === 0 && local > .03 && local < .91) {
             const tail = easeOut(Math.max(0, local - .045));
             ctx.globalAlpha = .18 * fade;
             ctx.beginPath();
-            ctx.moveTo(r.x + lerp(p.startX, p.x, tail) * r.w, r.y + lerp(p.startY, p.y, tail) * r.h);
+            const tailArc = 4 * tail * (1 - tail) * p.bend;
+            ctx.moveTo(r.x + lerp(p.startX, p.x, tail) * r.w, r.y + (lerp(p.startY, p.y, tail) + tailArc) * r.h);
             ctx.lineTo(x, y); ctx.stroke();
           }
           ctx.globalAlpha = fade * (.44 + .45 * t);
@@ -418,6 +436,7 @@
       c.radius = lerp(c.radius, target, f);
       c.motion = lerp(c.motion, Math.min(distance * .34, 15), f);
       c.elapsed += dt;
+      c.idle += dt;
       ctx.save();
       ctx.strokeStyle = colors.gold; ctx.lineWidth = 1.1; ctx.globalAlpha = c.over ? .69 : .45;
       ctx.beginPath(); ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2); ctx.stroke();
@@ -463,7 +482,11 @@
         return;
       }
       if (hasWork()) schedule();
-      else { clear(); last = 0; }
+      else {
+        // Preserve the final static ring; clear only when it is not needed.
+        if (!(features.cursor && mode === "full" && cursor.active)) clear();
+        last = 0;
+      }
     }
 
     function disableCanvas() {
@@ -531,7 +554,7 @@
 /* SANGRAM-MOTION — Phase 2, isolated additive layer. */
 (() => {
   'use strict';
-  const PHASE2 = { tilt: 7, magnet: 7, follow: .15, flip: 440, embers: 12, gold: '#C9A24B', orange: '#e94b1b', ink: true, cards: true, buttons: true, clock: true, finale: true };
+  const PHASE2 = { tilt: 6, magnet: 6, follow: .18, flip: 460, flipLite: 300, embers: 12, gold: '#C9A24B', orange: '#e94b1b', ink: true, cards: true, buttons: true, clock: true, finale: true };
   function init() {
     const root = document.documentElement;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -540,21 +563,38 @@
     root.style.setProperty('--sm2-gold', PHASE2.gold);
     root.style.setProperty('--sm2-orange', PHASE2.orange);
     root.style.setProperty('--sm2-flip', PHASE2.flip + 'ms');
-    const visible = new Set(), moving = new Map();
-    let raf = 0;
-    const reset = el => { el.style.removeProperty('--sm2-x'); el.style.removeProperty('--sm2-y'); el.style.removeProperty('--sm2-rx'); el.style.removeProperty('--sm2-ry'); el.style.removeProperty('--sm2-light-x'); el.style.removeProperty('--sm2-light-y'); };
+    const visible = new Set(), moving = new Map(), flips = new Map();
+    let raf = 0, lastFrame = 0;
+    const reset = el => {
+      el.style.removeProperty('--sm2-x'); el.style.removeProperty('--sm2-y');
+      el.style.removeProperty('--sm2-rx'); el.style.removeProperty('--sm2-ry');
+      el.style.removeProperty('--sm2-light-x'); el.style.removeProperty('--sm2-light-y');
+      el.classList.remove('b2-tracking');
+    };
+    // A decorative split-flap overlay is a sibling of the live digit span.
+    // No timer writes, accessible text, IDs, or event boundaries are changed.
+    function clearFlip(unit) {
+      const active = flips.get(unit);
+      if (!active) return;
+      clearTimeout(active.cleanup);
+      active.overlay.remove();
+      flips.delete(unit);
+    }
     const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(e => {
       e.target.classList.toggle('sm2-visible', e.isIntersecting);
-      if(e.isIntersecting) visible.add(e.target); else { visible.delete(e.target); moving.delete(e.target); reset(e.target); }
+      if(e.isIntersecting) visible.add(e.target); else { visible.delete(e.target); moving.delete(e.target); reset(e.target); clearFlip(e.target); }
     })) : null;
     const watch = el => { if(observer) observer.observe(el); else { visible.add(el); el.classList.add('sm2-visible'); } };
-    function tick() {
+    function tick(now) {
       raf = 0;
-      if(document.hidden || !full()) { moving.forEach((_,el)=>reset(el)); moving.clear(); return; }
+      if(document.hidden || !full()) { moving.forEach((_,el)=>reset(el)); moving.clear(); lastFrame = 0; return; }
+      const dt = lastFrame ? Math.max(1, Math.min(48, now - lastFrame)) : 16.67;
+      lastFrame = now;
+      const follow = 1 - Math.pow(1 - PHASE2.follow, dt / 16.67);
       let pending = false;
       moving.forEach((s,el) => {
         if(!visible.has(el)) { reset(el); moving.delete(el); return; }
-        s.x += (s.tx-s.x)*PHASE2.follow; s.y += (s.ty-s.y)*PHASE2.follow;
+        s.x += (s.tx-s.x)*follow; s.y += (s.ty-s.y)*follow;
         if(s.card) { el.style.setProperty('--sm2-rx', (-s.y*PHASE2.tilt)+'deg'); el.style.setProperty('--sm2-ry',(s.x*PHASE2.tilt)+'deg'); }
         else { el.style.setProperty('--sm2-x', (s.x*PHASE2.magnet)+'px'); el.style.setProperty('--sm2-y',(s.y*PHASE2.magnet)+'px'); }
         el.style.setProperty('--sm2-light-x',(50+s.x*40)+'%'); el.style.setProperty('--sm2-light-y',(50+s.y*40)+'%');
@@ -562,6 +602,7 @@
         else if(!s.tx&&!s.ty) { reset(el); moving.delete(el); }
       });
       if(pending) raf=requestAnimationFrame(tick);
+      else lastFrame = 0;
     }
     const schedule=()=>{if(!raf&&!document.hidden) raf=requestAnimationFrame(tick);};
     function interactive(el,card) {
@@ -570,28 +611,86 @@
         if(!full()||e.pointerType==='touch'||!visible.has(el)) return;
         const r=el.getBoundingClientRect(), clamp=v=>Math.max(-1,Math.min(1,v));
         const s=moving.get(el)||{x:0,y:0,card};
-        s.tx=clamp((e.clientX-r.left-r.width/2)/(r.width/2)); s.ty=clamp((e.clientY-r.top-r.height/2)/(r.height/2)); moving.set(el,s); schedule();
+        if (!r.width || !r.height) return;
+        // Measure around the untranslated button to avoid magnetic feedback.
+        const offsetX = card ? 0 : s.x*PHASE2.magnet;
+        const offsetY = card ? 0 : s.y*PHASE2.magnet;
+        s.tx=clamp((e.clientX-r.left-r.width/2+offsetX)/(r.width/2));
+        s.ty=clamp((e.clientY-r.top-r.height/2+offsetY)/(r.height/2));
+        el.classList.add('b2-tracking');
+        moving.set(el,s); schedule();
       },{passive:true});
-      el.addEventListener('pointerleave',()=>{const s=moving.get(el);if(s){s.tx=s.ty=0;schedule();}});
+      const release=()=>{const s=moving.get(el);if(s){s.tx=s.ty=0;schedule();}};
+      el.addEventListener('pointerleave',release);
+      el.addEventListener('pointercancel',release);
+      el.addEventListener('blur',release);
     }
     if(PHASE2.cards) document.querySelectorAll('.room-card').forEach(el=>interactive(el,true));
     if(PHASE2.buttons) document.querySelectorAll('.big-cta').forEach(el=>interactive(el,false));
+    function animateClock(el, unit, previous, next) {
+      clearFlip(unit);
+      if (reduce.matches || document.hidden || !visible.has(unit) || root.dataset.sangramMotion === 'off') return;
+      // Get the exact live glyph metrics instead of hard-coding a panel size.
+      const rect = el.getBoundingClientRect();
+      if (!rect.height || !rect.width) return;
+      const duration = full() ? PHASE2.flip : PHASE2.flipLite;
+      const css = getComputedStyle(el);
+      const overlay = document.createElement('div');
+      overlay.className = 'b2-clock-overlay';
+      overlay.setAttribute('aria-hidden','true');
+      overlay.style.setProperty('--b2-flip-time', duration+'ms');
+      overlay.style.height = rect.height+'px';
+      overlay.style.fontFamily = css.fontFamily;
+      overlay.style.fontSize = css.fontSize;
+      overlay.style.fontWeight = css.fontWeight;
+      overlay.style.lineHeight = css.lineHeight;
+      overlay.style.letterSpacing = css.letterSpacing;
+      const panel = (cls, value) => {
+        const half = document.createElement('div');
+        half.className = 'b2-clock-half '+cls;
+        const glyph = document.createElement('b');
+        glyph.textContent = value;
+        half.appendChild(glyph);
+        overlay.appendChild(half);
+      };
+      panel('b2-clock-hold', previous);
+      panel('b2-clock-fall', previous);
+      panel('b2-clock-rise', next);
+      unit.appendChild(overlay);
+      // One finite animation per real digit change; the timer stays independent.
+      const cleanup = setTimeout(()=>clearFlip(unit),duration+35);
+      flips.set(unit,{overlay,cleanup});
+    }
     if(PHASE2.clock) document.querySelectorAll('#days,#hours,#minutes,#seconds').forEach(el=>{
       const unit=el.closest('.countdown-unit'); if(!unit)return; unit.classList.add('sm2-clock'); watch(unit);
       let previous=el.textContent;
+      // MutationObserver is optional: the real live digits remain static if unavailable.
+      if (typeof MutationObserver !== 'function') return;
       new MutationObserver(()=>{
-        const next=el.textContent; if(next===previous)return; previous=next;
-        if(reduce.matches||document.hidden||!visible.has(unit))return;
-        el.getAnimations?.().filter(a=>a.id==='sm2-flip').forEach(a=>a.cancel());
-        if(el.animate){const a=el.animate([{transform:'rotateX(-65deg)',opacity:.45},{transform:'rotateX(0deg)',opacity:1}],{duration:PHASE2.flip,easing:'cubic-bezier(.16,1,.3,1)'});a.id='sm2-flip';}
+        const next=el.textContent;
+        if(next===previous)return;
+        const old=previous;
+        previous=next;
+        animateClock(el,unit,old,next);
       }).observe(el,{childList:true,characterData:true,subtree:true});
     });
     const finale=document.querySelector('.registration-inner');
     if(finale&&PHASE2.finale){finale.classList.add('sm2-finale');watch(finale);const layer=document.createElement('div');layer.className='sm2-embers';layer.setAttribute('aria-hidden','true');for(let i=0;i<PHASE2.embers;i++){const dot=document.createElement('i');dot.style.cssText=`--x:${(i*37)%97}%;--y:${(i*23)%95}%;--delay:${-i*.81}s;--duration:${7+i%5}s`;layer.append(dot);}finale.append(layer);}
     if(PHASE2.ink){const area=document.querySelector('.description-section');if(area){area.classList.add('sm2-ink');watch(area);area.addEventListener('pointermove',e=>{if(!full()||!visible.has(area))return;const r=area.getBoundingClientRect();area.style.setProperty('--sm2-ink-x',((e.clientX-r.left)/r.width-.5)*18+'px');area.style.setProperty('--sm2-ink-y',((e.clientY-r.top)/r.height-.5)*12+'px');},{passive:true});}}
-    const stop=()=>{if(raf)cancelAnimationFrame(raf);raf=0;moving.forEach((_,el)=>reset(el));moving.clear();};
+    const stop=()=>{
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;lastFrame=0;moving.forEach((_,el)=>reset(el));moving.clear();
+      for (const unit of flips.keys()) clearFlip(unit);
+    };
     document.addEventListener('visibilitychange',()=>{root.classList.toggle('sm2-paused',document.hidden);if(document.hidden)stop();});
     reduce.addEventListener?.('change',stop); fine.addEventListener?.('change',stop); window.addEventListener('resize',stop,{passive:true});
+    window.addEventListener('blur',stop);
+    // Reset translations on a scroll without interrupting the countdown overlay.
+    window.addEventListener('scroll',()=>{
+      if(!moving.size)return;
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;lastFrame=0;moving.forEach((_,el)=>reset(el));moving.clear();
+    },{passive:true});
   }
   const boot=()=>{try{init();}catch(e){console.warn('SANGRAM Phase 2 skipped:',e);}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
@@ -626,4 +725,171 @@
  reduced.addEventListener?.('change',()=>{nav?.classList.remove('sm3-away');schedule();});
  }
  const safe=()=>{try{boot();}catch(e){console.warn('SANGRAM Phase 3 skipped:',e);}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',safe,{once:true});else safe();
+})();
+
+/* SANGRAM V2 — Batch 2: polish the existing interaction surfaces.
+   No timers, routes, form destinations, or base interaction handlers replaced. */
+(() => {
+  "use strict";
+  const BATCH2 = {
+    nav: true, doorFocus: true, currencyVisibility: true, grainIdle: true,
+    navGlideMs: 260, menuEnterMs: 210, grainIdleMs: 280
+  };
+
+  function boot() {
+    const root = document.documentElement;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const desktop = window.matchMedia("(min-width: 861px)");
+    root.style.setProperty("--b2-nav-time", BATCH2.navGlideMs + "ms");
+    root.style.setProperty("--b2-menu-time", BATCH2.menuEnterMs + "ms");
+
+    // Unstick visual hover/focus on touch after a second tap. The existing
+    // door-open class, keyboard toggle, focus ring and hover handlers are
+    // still the authority. Escape closes the visual state until re-entered.
+    if (BATCH2.doorFocus) {
+      document.querySelectorAll(".room-card").forEach(card => {
+        card.classList.add("b2-door-visual");
+        const reenter = () => card.classList.remove("b2-door-dismissed");
+        card.addEventListener("pointerenter", reenter, { passive: true });
+        card.addEventListener("focusin", reenter);
+        card.addEventListener("focusout", reenter);
+        card.addEventListener("keydown", event => {
+          if (event.key === "Escape") card.classList.add("b2-door-dismissed");
+          else if (event.key === "Enter" || event.key === " ") {
+            // The original key handler already toggled door-open. Match that
+            // state visually even when keyboard focus remains on the card.
+            card.classList.toggle("b2-door-dismissed", !card.classList.contains("door-open"));
+          }
+        });
+        // A deliberate touch tap retakes control after a keyboard dismissal.
+        card.addEventListener("pointerdown", reenter, { passive: true });
+      });
+    }
+
+    // The original notes and coins keep their counts, speed, random delay,
+    // artwork, trajectory and keyframes. Pause only out of sight or hidden.
+    const awards = document.querySelector(".awards-section");
+    if (BATCH2.currencyVisibility && awards && "IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          entry.target.classList.toggle("b2-money-inview", entry.isIntersecting);
+        }
+      }, { threshold: 0 });
+      observer.observe(awards);
+      root.classList.add("b2-currency-managed");
+    }
+
+    // Preserve the film grain look, but animate it only during scrolling.
+    // No additional canvas/particles are created by this Batch.
+    let grainTimeout = 0;
+    function freezeGrain() {
+      clearTimeout(grainTimeout);
+      grainTimeout = 0;
+      root.classList.remove("b2-grain-active");
+    }
+    if (BATCH2.grainIdle) {
+      root.classList.add("b2-grain-managed");
+      window.addEventListener("scroll", () => {
+        if (document.hidden || reduced.matches || root.dataset.sangramMotion !== "full") return;
+        if (!grainTimeout) root.classList.add("b2-grain-active");
+        clearTimeout(grainTimeout);
+        grainTimeout = setTimeout(freezeGrain, BATCH2.grainIdleMs);
+      }, { passive: true });
+    }
+
+    const updateVisibility = () => {
+      root.classList.toggle("b2-tab-hidden", document.hidden);
+      if (document.hidden) freezeGrain();
+    };
+    document.addEventListener("visibilitychange", updateVisibility);
+    updateVisibility();
+    reduced.addEventListener?.("change", freezeGrain);
+
+    if (!BATCH2.nav) return;
+    const nav = document.getElementById("section-navigation");
+    const trigger = document.querySelector(".menu-toggle");
+    if (!nav || !trigger) return;
+    const links = Array.from(nav.querySelectorAll("a[href^='#']"));
+    if (!links.length) return;
+
+    // Move one decorative highlight behind the current/hovered link. The
+    // existing active-section script still sets aria-current and handles all
+    // navigation. The registration link retains its stronger dark CTA.
+    const pill = document.createElement("i");
+    pill.className = "b2-nav-glide";
+    pill.setAttribute("aria-hidden", "true");
+    nav.appendChild(pill);
+    nav.classList.add("b2-nav-enhanced");
+    let hovered = null, focused = null, raf = 0;
+    const usable = link => link && !link.classList.contains("nav-register");
+    function measure() {
+      raf = 0;
+      if (!desktop.matches) {
+        pill.classList.remove("b2-nav-visible");
+        if (trigger.getAttribute("aria-expanded") === "true") {
+          const target = trigger.getBoundingClientRect();
+          const menu = nav.getBoundingClientRect();
+          if (menu.width > 0) {
+            nav.style.setProperty("--b2-menu-origin", `${target.left + target.width / 2 - menu.left}px ${target.top + target.height / 2 - menu.top}px`);
+          }
+        }
+        return;
+      }
+      const active = links.find(link => link.getAttribute("aria-current") === "location");
+      const candidate = hovered || focused || active;
+      if (!usable(candidate) || document.hidden) {
+        pill.classList.remove("b2-nav-visible");
+        return;
+      }
+      const box = candidate.getBoundingClientRect();
+      const host = nav.getBoundingClientRect();
+      if (!box.width || !host.width) return;
+      pill.style.setProperty("--b2-nav-x", (box.left - host.left - 6) + "px");
+      pill.style.setProperty("--b2-nav-width", (box.width + 12) + "px");
+      pill.classList.add("b2-nav-visible");
+    }
+
+    function schedule() {
+      if (!raf && !document.hidden) raf = requestAnimationFrame(measure);
+    }
+    links.forEach(link => {
+      link.addEventListener("pointerenter", event => {
+        if (event.pointerType === "touch") return;
+        hovered = link; schedule();
+      }, { passive: true });
+      link.addEventListener("pointerleave", () => {
+        if (hovered === link) hovered = null;
+        schedule();
+      }, { passive: true });
+      link.addEventListener("focusin", () => { focused = link; schedule(); });
+      link.addEventListener("focusout", () => {
+        if (focused === link) focused = null;
+        schedule();
+      });
+    });
+    // The source menu's existing click listener runs first. The origin is
+    // measured synchronously before the browser paints its open animation.
+    trigger.addEventListener("click", () => {
+      if (raf) cancelAnimationFrame(raf);
+      measure();
+    });
+    if (typeof MutationObserver === "function") {
+      const observer = new MutationObserver(schedule);
+      // Do not observe the pill: its own class updates must not feed back.
+      links.forEach(link => observer.observe(link, { attributes: true, attributeFilter: ["aria-current"] }));
+      observer.observe(trigger, { attributes: true, attributeFilter: ["aria-expanded"] });
+    }
+    window.addEventListener("resize", () => { hovered = null; schedule(); }, { passive: true });
+    document.addEventListener("visibilitychange", schedule);
+    desktop.addEventListener?.("change", schedule);
+    document.fonts?.ready.then(schedule).catch(() => {});
+    schedule();
+  }
+
+  function safeBoot() {
+    try { boot(); }
+    catch (error) { console.warn("SANGRAM Batch 2 polish skipped:", error); }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", safeBoot, { once:true });
+  else safeBoot();
 })();
