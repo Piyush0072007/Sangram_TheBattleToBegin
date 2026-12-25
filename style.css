@@ -1806,3 +1806,177 @@ a:focus-visible, button:focus-visible, summary:focus-visible,
 /* Phase 4: accessible text colors; decorative orange remains unchanged. */
 :root { --muted: #62584d; }
 .event-line b, .why-list li span { color: var(--accent-text); }
+
+/* =========================================
+   Batch 1 — registration, readable typography and responsive framing.
+   The original layout rules and effects above are retained.
+========================================= */
+:root {
+  --registration-accent: #ff815b;
+  --registration-secondary: #dacfc3;
+  --registration-muted: #cabfb5;
+  --registration-rule: rgba(245, 241, 233, .18);
+  --accent-hover: #913016;
+  --registration-max: 44rem;
+}
+
+/* Reserve the intrinsic image proportions without changing the logo animation. */
+.identity .logo { height: auto; }
+.quick-link, .quick-label, .countdown-section, .description-main > *,
+.registration-inner > *, .faq-layout > * { min-width: 0; }
+
+/* A compact, readable price composition: neither a superscript nor an
+   oversized currency symbol; both glyphs use the same lining-number face. */
+.registration-section { padding: clamp(30px, 4vw, 50px) 0; }
+.registration-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  isolation: isolate;
+  padding: clamp(32px, 4.4vw, 55px) clamp(16px, 4vw, 48px);
+}
+.registration-inner .eyebrow {
+  color: var(--registration-accent);
+  font-size: 11px;
+  letter-spacing: .16em;
+  line-height: 1.5;
+}
+.registration-inner h2 {
+  margin: 10px 0 21px;
+  max-width: var(--registration-max);
+  font-size: clamp(34px, 4.25vw, 55px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.registration-inner h2 em { color: var(--registration-accent); }
+.registration-fee {
+  width: min(100%, 25rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 14px 0 16px;
+  border-block: 1px solid var(--registration-rule);
+}
+.registration-inner .registration-fee .limited {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: .09em;
+  color: var(--registration-secondary);
+  font-weight: 700;
+}
+.registration-inner .price {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .045em;
+  margin: 0;
+  font: 700 clamp(54px, 5.35vw, 76px)/1.08 "DM Sans", Arial, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--registration-accent);
+  white-space: nowrap;
+}
+.price-currency { font-size: .55em; line-height: 1; font-weight: 600; }
+.price-number { letter-spacing: -.045em; }
+.registration-inner .big-cta {
+  width: min(100%, 25rem);
+  min-height: 56px;
+  margin: 17px auto 0;
+  padding: 15px 20px;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: .055em;
+  white-space: nowrap;
+}
+.registration-inner .big-cta:hover { background: var(--accent-hover); }
+.registration-inner .big-cta span { flex: 0 0 auto; }
+.registration-inner .big-cta:focus-visible {
+  outline: 3px solid var(--registration-accent);
+  outline-offset: 4px;
+}
+.registration-inner .registration-details {
+  margin: 19px 0 0;
+  max-width: var(--registration-max);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--paper);
+}
+.registration-inner .registration-inclusions {
+  margin: 6px 0 0;
+  max-width: var(--registration-max);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--registration-secondary);
+}
+.registration-inner .registration-note {
+  margin: 8px 0 0;
+  max-width: var(--registration-max);
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--registration-muted);
+}
+.registration-inner .initiative {
+  margin: 22px 0 0;
+  font-size: 10px;
+  line-height: 1.7;
+  font-weight: 500;
+  letter-spacing: .09em;
+  color: var(--registration-secondary);
+}
+.countdown-unit span { font-variant-numeric: lining-nums tabular-nums; }
+
+/* Mobile: place the existing links ahead of the timer so that the primary
+   registration action is visible early, without adding a duplicate CTA. */
+@media (max-width: 620px) {
+  .top-area {
+    grid-template-areas: "identity" "links" "event" "countdown";
+    padding-top: 12px;
+  }
+  .identity { padding: 17px 13px; gap: 7px; }
+  .identity .logo { width: min(285px, 90%); margin-bottom: 3px; }
+  .overline { font-size: 10px; letter-spacing: .07em; line-height: 1.5; }
+  .quick-links { margin-top: 10px; }
+  .quick-link { min-height: 64px; padding: 10px 9px; }
+  .quick-label { line-height: 1.45; }
+  .event-line { align-items: center; font-size: 10px; padding: 10px 0; }
+  .event-line span:last-child { text-align: right; }
+  .countdown-section { margin-top: 10px; border: 1px solid var(--ink); padding: 16px 8px; }
+  .countdown-kicker { margin-bottom: 12px; }
+  .countdown-unit { min-width: 40px; }
+  .countdown-unit span { font-size: clamp(28px, 8.75vw, 34px); }
+  .countdown-grid { gap: clamp(3px, 1.3vw, 6px); }
+  .countdown-unit small { font-size: 10px; letter-spacing: .025em; }
+  .registration-inner h2 { font-size: clamp(29px, 7.6vw, 43px); margin: 9px 0 17px; }
+  .registration-fee { padding: 12px 0 14px; }
+  .registration-inner .price { font-size: clamp(51px, 14vw, 64px); }
+  .registration-inner .big-cta { min-height: 54px; padding: 14px; font-size: 12px; gap: 8px; letter-spacing: .035em; }
+  .registration-inner .registration-details { margin-top: 15px; }
+  .registration-inner .initiative { margin-top: 18px; }
+}
+@media (max-width: 420px) {
+  html { scroll-padding-top: 108px; }
+  .masthead {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand toggle" "meta meta" "navigation navigation";
+    gap: 4px 9px;
+  }
+  .masthead-right {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    gap: 7px;
+    font-size: 10px;
+    letter-spacing: .02em;
+    line-height: 1.4;
+  }
+  .masthead-right .edition { text-align: right; }
+  .quick-index, .quick-arrow { font-size: 13px; }
+  .quick-link { gap: 5px; }
+  .section-heading h2, .awards-heading h2, .why-layout h2, .faq-intro h2 {
+    font-size: clamp(32px, 9.8vw, 40px);
+  }
+}

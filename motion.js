@@ -61,21 +61,19 @@
       scrollObserver = new IntersectionObserver(entries => {
         entries.forEach(entry => {
           const job = jobs.get(entry.target);
-          if (!job) return;
-          if (entry.isIntersecting) {
-            entry.target.classList.remove("sangram-motion-offscreen");
-            if (!job.started) {
-              job.started = true;
-              entry.target.classList.add(job.className);
-            }
-          } else if (job.started) {
-            entry.target.classList.add("sangram-motion-offscreen");
-          }
+          if (!job || !entry.isIntersecting || job.started) return;
+          job.started = true;
+          // Batch 1: a clipped heading must not pause its own entrance.
+          // These short, one-shot reveals finish once triggered. Continuous
+          // particles, doors and hidden-tab suspension remain independent.
+          scrollObserver.unobserve(entry.target);
+          entry.target.classList.remove("sangram-motion-offscreen");
+          entry.target.classList.add(job.className);
         });
       }, { threshold: .08 });
       const observeOnce = (el, className) => {
         jobs.set(el, { className, started: false });
-        // Retain visibility tracking only until the final new animation ends.
+        // Release bookkeeping when the final one-shot animation ends.
         // The original reveal observer remains independent and untouched.
         const onEnd = event => {
           if (!event.animationName.startsWith("sangram-motion-")) return;

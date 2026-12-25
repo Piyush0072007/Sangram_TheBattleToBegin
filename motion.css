@@ -325,3 +325,14 @@ html:not([data-sangram-motion="full"]) :is(.sm3-grain,.sm3-atmosphere,.sm3-depth
 @keyframes sangram-motion-word-in { from { transform: translateY(108%); opacity: 1; } to { transform: translateY(0); opacity: 1; } }
 @keyframes sangram-motion-heading-in { from { clip-path: inset(0 0 100% 0); transform: translateY(10px); opacity: 1; } to { clip-path: inset(0); transform: translateY(0); opacity: 1; } }
 @keyframes sangram-motion-content-in { from { opacity: 1; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Batch 1 — keep the registration headline readable throughout its entrance.
+   The other headings retain their original masks. No particles, door, money
+   or countdown animation rules are changed. */
+.registration-inner h2.sangram-motion-heading-enter {
+  animation-name: sangram-motion-registration-heading-in;
+}
+@keyframes sangram-motion-registration-heading-in {
+  from { clip-path: none; opacity: 1; transform: translateY(8px); }
+  to   { clip-path: none; opacity: 1; transform: translateY(0); }
+}
