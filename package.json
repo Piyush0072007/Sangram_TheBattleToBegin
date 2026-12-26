@@ -1,0 +1,15 @@
+{
+  "name": "sangram-quality-checks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Development-only quality checks for the existing static SANGRAM landing page.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "check:syntax": "node --check script.js && node --check motion.js && node --check qa/intro-browser.cjs && node --check qa/browser-support.cjs && node --check qa/countdown.test.cjs && node --check qa/source.test.cjs && node --check qa/site-smoke.test.cjs",
+    "test": "node --test qa/countdown.test.cjs qa/source.test.cjs",
+    "test:smoke": "node --test qa/site-smoke.test.cjs",
+    "test:intro": "node qa/intro-browser.cjs",
+    "check": "npm run check:syntax && npm test && npm run test:smoke && npm run test:intro"
+  },
+  "devDependencies": { "playwright": "1.62.1" }
+}

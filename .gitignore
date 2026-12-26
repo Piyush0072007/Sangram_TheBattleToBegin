@@ -1,0 +1,9 @@
+# Development-only dependencies, generated reports and local secrets.
+node_modules/
+playwright-report/
+test-results/
+coverage/
+npm-debug.log*
+.env
+.env.*
+!.env.example
