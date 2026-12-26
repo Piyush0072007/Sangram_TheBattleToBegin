@@ -1,0 +1,57 @@
+name: SANGRAM quality checks (no deployment)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sangram-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Static checks, unit tests and Chromium regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: "true"
+      TZ: UTC
+    steps:
+      - name: Checkout source without persistent credentials
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked development dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check JavaScript syntax
+        run: npm run check:syntax
+
+      - name: Test original countdown and protected source
+        run: npm test
+
+      - name: Audit dependencies (high or critical findings fail)
+        run: npm audit --audit-level=high
+
+      - name: Install matching Chromium and Linux browser dependencies
+        run: npx --no-install playwright install --with-deps chromium
+
+      - name: Test site functionality and preserved content
+        run: npm run test:smoke
+
+      - name: Run Upgrade 01 intro regression
+        run: npm run test:intro
+
+    # Verification only. No Pages/Vercel deployment, publish steps, or write token.
